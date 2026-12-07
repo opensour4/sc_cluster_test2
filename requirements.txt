@@ -1,4 +1,15 @@
-# Install the vendor's PyTorch build and device/collective plugin first.
-# Reference environment: Python 3.12, PyTorch 2.7.1.
+# Install the target accelerator's PyTorch build, Triton, and vendor operator packages first.
+#
+# Verified reference stacks (Python 3.12):
+#   PPU (ZW-M890L): PyTorch 2.13.0, Triton 3.7.0+v0.1.0.ppu2.2.0,
+#     transformer-engine 2.18.0+v0.2.0.ppu2.2.0 (needed for round0 only),
+#     flash-attn-3 2.8.2+v0.2.0.ppu2.2.0 (system; round0/round1),
+#     upgraded flash-attn-3 3.0.0+v1.0.0.ppu2.2.1 & flash-attn 2.8.2+v1.0.0.ppu2.2.1 (round2/round3),
+#     PPU_SDK nvcc (-arch=sm_89) and ppu-smi.
+#   NVIDIA CUDA (L20Z): PyTorch 2.7.1+cu126, CUDA 12.6, Triton 3.3.1,
+#     transformer-engine 2.5.0, flash-attn 2.7.4.post1, xformers 0.0.31 (Hopper FA3),
+#     nvcc (-arch=sm_90) and nvidia-smi.
+#
+# Core Python dependencies installed via pip:
 numpy==2.2.6
 scipy==1.17.1

@@ -1,0 +1,236 @@
+{
+  "ppu_round0": {
+    "active_profile": "round0",
+    "device": {
+      "name": "ZW-M890L",
+      "device": "cuda:0",
+      "world_size": 1,
+      "capability": [
+        8,
+        9
+      ],
+      "multiprocessors": 36,
+      "memory_gib": 96.0,
+      "physical_gpu": 0,
+      "visible_selector": "0"
+    },
+    "library_versions": {
+      "python": "3.12.3",
+      "torch": "2.13.0",
+      "cuda": "13.0",
+      "numpy": "2.2.6",
+      "scipy": "1.17.1",
+      "triton": "3.7.0+v0.1.0.ppu2.2.0",
+      "transformer-engine": "2.18.0+v0.2.0.ppu2.2.0",
+      "flash-attn-3": "2.8.2+v0.2.0.ppu2.2.0",
+      "flash-attn": "2.7.4.post1+v0.2.0.ppu2.2.1",
+      "xformers": "0.0.30+v0.2.0.ppu2.2.0",
+      "attention": {
+        "fa3": "2.8.2+v0.2.0.ppu2.2.0"
+      }
+    },
+    "seed": 3407,
+    "input_shape": [
+      256,
+      585,
+      640
+    ],
+    "micro_groups": 2,
+    "layers": 13,
+    "warmup": 5,
+    "unprofiled_repeats": 10,
+    "unprofiled_samples_ms": [
+      479.6572570800781,
+      479.3787536621094,
+      478.89202880859375,
+      478.2832336425781,
+      478.65399169921875,
+      477.32110595703125,
+      479.5391540527344,
+      479.10491943359375,
+      478.12591552734375,
+      479.9697265625
+    ],
+    "unprofiled_wall_ms": 478.99847412109375,
+    "profiled_passes": 1,
+    "family_gpu_ms": {
+      "gemm": 312.057353,
+      "swiglu": 67.22017499999998,
+      "flash_attention": 72.17394299999998,
+      "norm_rope": 27.967895000000006,
+      "other": 0.5234350000000001
+    },
+    "kernel_counts": {
+      "gemm": 169,
+      "swiglu": 26,
+      "flash_attention": 52,
+      "norm_rope": 68,
+      "other": 54
+    },
+    "summed_kernel_ms": 479.942801,
+    "profiled_kernel_union_ms": 479.942796875,
+    "profiled_concurrent_kernel_ms": 0.0,
+    "profiled_kernel_overlap_savings_ms": 4.124999977648259e-06,
+    "profiled_gemm_swiglu_overlap_ms": 0.0,
+    "profiled_streams": 1,
+    "summed_kernel_minus_unprofiled_wall_ms": 0.9443268789062245,
+    "fallback_count": 0
+  },
+  "ppu_round3": {
+    "active_profile": "round3",
+    "device": {
+      "name": "ZW-M890L",
+      "device": "cuda:0",
+      "world_size": 1,
+      "capability": [
+        8,
+        9
+      ],
+      "multiprocessors": 36,
+      "memory_gib": 96.0,
+      "physical_gpu": 0,
+      "visible_selector": "0"
+    },
+    "library_versions": {
+      "python": "3.12.3",
+      "torch": "2.13.0",
+      "cuda": "13.0",
+      "numpy": "2.2.6",
+      "scipy": "1.17.1",
+      "triton": "3.7.0+v0.1.0.ppu2.2.0",
+      "transformer-engine": "2.18.0+v0.2.0.ppu2.2.0",
+      "flash-attn-3": "3.0.0+v1.0.0.ppu2.2.1",
+      "flash-attn": "2.8.2+v1.0.0.ppu2.2.1",
+      "xformers": "0.0.30+v0.2.0.ppu2.2.0",
+      "attention": {
+        "fa2": "2.8.2+v1.0.0.ppu2.2.1",
+        "fa3": "3.0.0+v1.0.0.ppu2.2.1"
+      }
+    },
+    "seed": 3407,
+    "input_shape": [
+      256,
+      585,
+      640
+    ],
+    "micro_groups": 2,
+    "layers": 13,
+    "warmup": 5,
+    "unprofiled_repeats": 10,
+    "unprofiled_samples_ms": [
+      380.96905517578125,
+      381.2106018066406,
+      380.9812927246094,
+      380.6823425292969,
+      382.72900390625,
+      382.31488037109375,
+      381.28143310546875,
+      382.11395263671875,
+      381.8418884277344,
+      381.92144775390625
+    ],
+    "unprofiled_wall_ms": 381.56166076660156,
+    "profiled_passes": 1,
+    "family_gpu_ms": {
+      "gemm": 265.57830900000016,
+      "swiglu": 75.16580499999998,
+      "flash_attention": 66.355956,
+      "norm_rope": 24.701736999999994,
+      "other": 0.8102589999999995
+    },
+    "kernel_counts": {
+      "gemm": 403,
+      "swiglu": 221,
+      "flash_attention": 52,
+      "norm_rope": 68,
+      "other": 54
+    },
+    "summed_kernel_ms": 432.61206600000014,
+    "profiled_kernel_union_ms": 382.0618359375,
+    "profiled_concurrent_kernel_ms": 50.5502294921875,
+    "profiled_kernel_overlap_savings_ms": 50.55023006250017,
+    "profiled_gemm_swiglu_overlap_ms": 50.5502294921875,
+    "profiled_streams": 3,
+    "summed_kernel_minus_unprofiled_wall_ms": 51.05040523339858,
+    "fallback_count": 0
+  },
+  "l20z_cuda_ref": {
+    "active_profile": "cuda_ref",
+    "device": {
+      "name": "NVIDIA L20Z",
+      "device": "cuda:0",
+      "world_size": 1,
+      "capability": [
+        9,
+        0
+      ],
+      "multiprocessors": 132,
+      "memory_gib": 79.1893310546875,
+      "physical_gpu": 0,
+      "visible_selector": "0"
+    },
+    "library_versions": {
+      "python": "3.12.14",
+      "torch": "2.7.1+cu126",
+      "cuda": "12.6",
+      "numpy": "2.2.6",
+      "scipy": "1.17.1",
+      "triton": "3.3.1",
+      "transformer-engine": "2.5.0",
+      "flash-attn-3": null,
+      "flash-attn": "2.7.4.post1",
+      "xformers": "0.0.31",
+      "attention": {
+        "fa2": "2.7.4.post1",
+        "fa3": "2.8.0.post2-3-g3ba6f82",
+        "xformers": "0.0.31"
+      }
+    },
+    "seed": 3407,
+    "input_shape": [
+      256,
+      585,
+      640
+    ],
+    "micro_groups": 2,
+    "layers": 13,
+    "warmup": 5,
+    "unprofiled_repeats": 10,
+    "unprofiled_samples_ms": [
+      201.29776000976562,
+      193.60025024414062,
+      188.825439453125,
+      188.50802612304688,
+      194.80213928222656,
+      199.68482971191406,
+      193.93875122070312,
+      190.98594665527344,
+      190.06243896484375,
+      193.3526153564453
+    ],
+    "unprofiled_wall_ms": 193.47643280029297,
+    "profiled_passes": 1,
+    "family_gpu_ms": {
+      "gemm": 115.09957199999998,
+      "swiglu": 25.803011,
+      "flash_attention": 30.913802,
+      "norm_rope": 19.244234999999996,
+      "other": 0.49669900000000017
+    },
+    "kernel_counts": {
+      "gemm": 208,
+      "swiglu": 26,
+      "flash_attention": 52,
+      "norm_rope": 68,
+      "other": 54
+    },
+    "summed_kernel_ms": 191.55731899999998,
+    "profiled_kernel_union_ms": 191.557330078125,
+    "profiled_concurrent_kernel_ms": 0.0,
+    "profiled_kernel_overlap_savings_ms": -1.1078125011408702e-05,
+    "profiled_gemm_swiglu_overlap_ms": 0.0,
+    "profiled_streams": 1,
+    "summed_kernel_minus_unprofiled_wall_ms": -1.9191138002929904,
+    "fallback_count": 0
+  }
+}

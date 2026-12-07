@@ -13,6 +13,7 @@ import torch
 from fixture import load_fixture
 from ppu_core import COUNT_SIZE, COUNT_START, ModelInput, build_model, decode_counts, encode_counts
 from ppu_core.identities import public_seed
+from ppu_core.model import load_matching_weights
 from runtime import add_device_args, atomic_output, file_sha256, resolve_device
 from model_config import PARAMETER_COUNT, settings
 
@@ -137,7 +138,7 @@ def main():
     if checkpoint.get("parameter_count", PARAMETER_COUNT) != PARAMETER_COUNT:
         raise ValueError("Checkpoint parameter count differs from the configured model")
     model = build_model(expected_settings)
-    model.load_state_dict(checkpoint["ema"], strict=True)
+    load_matching_weights(model, checkpoint["ema"])
     model.to(device).eval()
     actual_device = str(next(model.parameters()).device)
     fixture = load_fixture(args.data)

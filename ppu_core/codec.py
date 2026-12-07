@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from functools import cached_property
 import numpy as np
 from .identities import fingerprint
 
@@ -81,7 +82,7 @@ class Layout:
                 "representatives": list(REPRESENTATIVES), "count_encoding": "nearest_ties_lower",
                 "overflow": "saturate_9999", "background_embedding": False}
 
-    @property
+    @cached_property
     def sha256(self):
         return fingerprint(self.contract)
 

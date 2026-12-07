@@ -71,13 +71,24 @@ class SwiGLU(nn.Module):
         return self.down_proj(F.silu(self.gate_proj(x)) * self.up_proj(x))
 
 
+class PackedSwiGLU(nn.Module):
+    def __init__(self, width, intermediate):
+        super().__init__()
+        self.w12 = nn.Linear(width, 2 * intermediate, bias=False)
+        self.down_proj = nn.Linear(intermediate, width, bias=False)
+
+    def forward(self, x):
+        gate, up = self.w12(x).split(self.down_proj.in_features, dim=-1)
+        return self.down_proj(F.silu(gate) * up)
+
+
 class Block(nn.Module):
-    def __init__(self, settings):
+    def __init__(self, settings, *, packed=False):
         super().__init__()
         self.norm_1 = RMSNorm(settings.n_embd)
         self.attn = SelfAttention(settings)
         self.norm_2 = RMSNorm(settings.n_embd)
-        self.mlp = SwiGLU(settings.n_embd, settings.intermediate_size)
+        self.mlp = (PackedSwiGLU if packed else SwiGLU)(settings.n_embd, settings.intermediate_size)
 
     def forward(self, x, rope=None):
         x = x + self.attn(self.norm_1(x), rope)

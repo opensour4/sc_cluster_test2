@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>123.5M 双轴单细胞计数模型：ZW-M890L PPU 多轮优化、硬件峰值与 NVIDIA L20Z 对照报告</title>
+<style>
+  :root {
+    --bg: #f6f8f5; --card: #ffffff; --ink: #182521; --muted: #54655d;
+    --accent: #14634e; --accent-soft: #e7f3ee; --warn: #b34230;
+    --amber: #a86416; --amber-soft: #fcf7ee; --line: #d4ddd6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 20px 64px; background: var(--bg); color: var(--ink);
+    font: 15px/1.72 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  main { max-width: 1080px; margin: 0 auto; }
+  header { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 24px 28px; margin-bottom: 18px; }
+  h1 { margin: 0 0 8px; font-size: 23px; line-height: 1.3; }
+  .meta { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+  .lead { font-size: 15.5px; margin: 10px 0 16px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 14px; }
+  .kpi { background: var(--accent-soft); border: 1px solid #c6e0d5; border-radius: 8px; padding: 12px 14px; }
+  .kpi .label { font-size: 12px; color: var(--muted); }
+  .kpi .val { font-size: 21px; font-weight: 700; color: var(--accent); line-height: 1.25; margin: 3px 0; }
+  .kpi .sub { font-size: 12px; color: var(--ink); }
+  nav.toc { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 18px; margin-bottom: 18px; font-size: 13.5px; }
+  nav.toc a { color: var(--accent); text-decoration: none; margin-right: 16px; white-space: nowrap; }
+  nav.toc a:hover { text-decoration: underline; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 22px 26px; margin-bottom: 18px; }
+  h2 { margin: 0 0 10px; font-size: 18.5px; border-bottom: 2px solid var(--accent-soft); padding-bottom: 6px; }
+  h3 { margin: 20px 0 8px; font-size: 15.5px; color: var(--accent); }
+  .callout { background: #f1f6f3; border-left: 4px solid var(--accent); padding: 12px 16px; margin: 12px 0; border-radius: 0 6px 6px 0; }
+  .callout-note { background: var(--amber-soft); border-left: 4px solid var(--amber); padding: 12px 16px; margin: 12px 0; border-radius: 0 6px 6px 0; }
+  .round-box { border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; margin: 12px 0; background: #fbfcfa; }
+  .round-box h4 { margin: 0 0 8px; font-size: 14.5px; color: #144d3d; }
+  .table-wrap { overflow-x: auto; margin: 10px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.2px; }
+  th, td { border: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #eef3ef; font-weight: 600; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.row-hi td { background: #f4faf7; }
+  tr.row-ref td { background: #f5f6f7; color: #3a4a44; }
+  tr.row-group td { background: #edf4f0; border-top: 2px solid #b8cec2; }
+  tr.row-total td { background: #e3f1ea; border-top: 2px solid var(--accent); }
+  .subcell { font-size: 11.5px; color: var(--muted); font-weight: 400; }
+  .pos { color: var(--accent); font-weight: 700; }
+  code { background: #eef2ef; padding: 1px 5px; border-radius: 4px; font-size: 12.2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  pre { background: #f3f6f4; border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-size: 12.4px; line-height: 1.55; }
+  ul, ol { padding-left: 20px; margin: 8px 0; }
+  li { margin: 5px 0; }
+  .figcap { font-size: 12.5px; color: var(--muted); margin: 2px 0 12px; }
+  footer { color: var(--muted); font-size: 12.5px; text-align: center; margin-top: 22px; }
+</style>
+</head>
+<body>
+<main>
+<header id="top">
+  <h1>123.5M 双轴单细胞计数模型：ZW-M890L PPU 多轮优化、硬件峰值与 NVIDIA L20Z 对照报告</h1>
+  <div class="meta">
+    测试仓库：<code>sc_cluster_test2</code>（随仓轻量合成数据 <code>data/dummy.npz</code>，123,543,040 参数，纯 BF16）
+    ｜ 目标平台：8 × ZW-M890L PPU（96 GB HBM3e，标称 383 TFLOP/s BF16 / 3,200 GB/s，850 W TDP）
+    ｜ 对照平台：8 × NVIDIA L20Z（80 GB HBM3，sm_90，700 W TDP）
+  </div>
+  <p class="lead">
+    本报告完全基于 <code>sc_cluster_test2</code> 仓库的统一代码与随仓轻量合成数据（<code>data/dummy.npz</code>）现跑生成，旨在为硬件与软件生态团队提供一份<strong>独立自洽、逐项可复现</strong>的性能剖析与优化记录。模型为 13 层双轴 Transformer（1.235 亿参数、18,533 个基因、每组 128 个细胞、严格纯 BF16 精度），每卡单微批处理 256 个细胞（<code>149,760 × 640</code>），累积 16 个微批更新一次参数（8 卡单步固定 32,768 个细胞、单卡 4,096 个细胞）。
+  </p>
+
+  <div class="callout">
+    <strong>核心结论一览：</strong>
+    <ul>
+      <li><strong>PPU 三轮纯 BF16 优化累计提速 +28.4%（单步耗时缩短 22.1%），精度与基线等价</strong>：在 8×ZW-M890L 上，单步训练耗时从 <code>round0</code> 基线 <strong>8.2906 s</strong> 依次降至 <code>round1</code> <strong>7.2125 s</strong>、<code>round2</code> <strong>6.4890 s</strong>、<code>round3</code> <strong>6.4560 s</strong>（单卡从 <strong>8.2566 s</strong> 降至 <strong>6.3753 s</strong>，1→8 卡扩展效率 <strong>98.75%</strong>），有效算力升至 <strong>207.3–209.9 TFLOP/s/卡</strong>（标称 383 TF MFU <strong>54.1%–54.8%</strong>），8 卡峰值预留显存从 <code>68.0 GiB</code> 降至 <code>55.3 GiB</code>（峰值活跃显存 <code>53.02 GiB</code>）。全部 5 档配置均通过 <code>verify.py</code> 固定输入与 16 微批主梯度累加校验，第 16 步训练损失极差仅 <code>1.9e-06</code>。</li>
+      <li><strong>5 类、18 项 PPU 专属算子优化合计单步省下 1,536.1 ms（约 1.536 s/步）</strong>：其中最主要的两块——<strong>线性层权重梯度 <code>dW</code> 长维分段归约（+735.5 ms/步）</strong>与<strong>绕开镜像预装 TE 重写原生向量化 SwiGLU（+568.3 ms/步）</strong>——合计占 PPU 专属收益的 <strong>84.9%</strong>，直接指明了底层矩阵库（<code>acblasLt</code>）与基础算子库最有回报的演进方向。</li>
+      <li><strong>PPU 8 卡实测峰值 342.46 TFLOP/s（标称 383 TF 的 89.4%），差距主因是 850 W 功耗上限</strong>：8 卡同时运行 <code>8192³ NT</code> 方阵持续算力为 <strong>342.46 TF</strong>（卡间差异 0.09%），显存拷贝带宽 <strong>2,428.1 GB/s</strong>（标称的 75.9%）。矩阵继续增大（<code>12288³</code>/<code>16384³</code>）或切换 FP16 时，单卡虽可冲高至 <code>356.2 TF</code>，但整卡迅速触及 <strong>850 W 功耗上限</strong>并自动降频至 <code>1196–1220 MHz</code>（芯片最高仅 53 °C，非过热）；折回满频 1300 MHz 可达标称的 <strong>91%–95%</strong>。模型实际短累加维（<code>K=640</code>）矩阵的硬件上限仅 <code>264–265 TF</code>。</li>
+      <li><strong>同仓同数据对照 NVIDIA L20Z</strong>：8×L20Z 在本仓 <code>cuda_ref</code> 下实测 <strong>3.2342 s/步</strong>（单卡 <strong>3.2062 s/步</strong>，1→8 卡扩展效率 <strong>99.13%</strong>，有效算力 413.8 TF/卡，单卡第 10 步损失 <code>3.916108</code> 与 PPU <code>3.916109</code> 吻合至 <code>2.4e-07</code>）。优化后的单张 ZW-M890L 训练速度达到单张 L20Z 的 <strong>50.1%</strong>（单卡 <strong>50.3%</strong>，约 <strong>1 张 L20Z ≈ 2.00 张 PPU</strong>），高于双方 <code>8192³</code> 大矩阵实测峰值比（<strong>48.3%</strong>）。</li>
+    </ul>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="label">8×PPU 三轮提速（round0 → round3）</div>
+      <div class="val">8.29 s → 6.46 s</div>
+      <div class="sub">缩短 1,835 ms/步（+28.4%）；单卡 6.38 s</div>
+    </div>
+    <div class="kpi">
+      <div class="label">PPU 专属 18 项算子合计省时</div>
+      <div class="val">+1,536.1 ms/步</div>
+      <div class="sub">dW 分段与 SwiGLU 重写占 84.9%（零重复计费）</div>
+    </div>
+    <div class="kpi">
+      <div class="label">PPU 8 卡实测峰值 / 显存带宽</div>
+      <div class="val">342.5 TF / 2,428 GB/s</div>
+      <div class="sub">占标称 383 TF 的 89.4% · 满频折算 91%–95%</div>
+    </div>
+    <div class="kpi">
+      <div class="label">同数据对照 NVIDIA L20Z</div>
+      <div class="val">单卡 50.1%</div>
+      <div class="sub">8卡 6.46 s vs 3.23 s（1 L20Z ≈ 2.00 PPU）</div>
+    </div>
+  </div>
+</header>
+
+<section id="sec-overview">
+  <h2>核心结果总览表（全历程统一模型运算量：10.70583 PFLOPs / 32,768 细胞）</h2>
+  <p>下表按同一套逐层精确模型运算量（每训练 32,768 个细胞共 <strong>10.70583 PFLOPs</strong>；单卡 4,096 个细胞按比例为 1/8），汇总本仓 <code>round0</code> 至 <code>round3</code> 在 PPU 上的实测演进、同仓 <code>cuda_ref</code> 在 NVIDIA L20Z 上的对照结果，以及一项外部独立多节点集群基准的扩展参考。</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>配置 / 规模</th>
+          <th>主要优化点</th>
+          <th class="num">单步耗时 ↓</th>
+          <th class="num">吞吐 (细胞/秒) ↑</th>
+          <th class="num">有效算力 (FLOPS) ↑</th>
+          <th class="num">MFU（标称 383 TF）↑</th>
+          <th class="num">相对 L20Z 速度比 ↑</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class=""><td><strong>round0（初始基线）</strong><br><span class="subcell">8 卡 PPU · 32,768 细胞/步</span></td><td>纯 BF16 融合骨架（原生合并 W12 与原地 FP32 主梯度累加），使用镜像预装 TE SwiGLU 与旧版 FA3，未加 PPU 专属优化</td><td class="num">8.2906 s</td><td class="num">3,952</td><td class="num">161.42 TF/卡<br><span class="subcell">整机 1,291 TF</span></td><td class="num">42.14%</td><td class="num">39.0%<br><span class="subcell">1 L20Z ≈ 2.56 PPU</span></td></tr><tr class=""><td><strong>round1（第 1 轮 · 查表保真）</strong><br><span class="subcell">8 卡 PPU · 32,768 细胞/步</span></td><td>dW 长维分段（w12/w3/qkv）+ 权重转置缓存 + 65 组行分批矩阵乘 + 融合 RMSNorm 反向 + 32 KiB 查表 SwiGLU</td><td class="num">7.2125 s<br><span class="subcell pos">-13.0% vs 基线</span></td><td class="num">4,543</td><td class="num">185.54 TF/卡<br><span class="subcell">整机 1,484 TF</span></td><td class="num">48.44%</td><td class="num">44.8%<br><span class="subcell">1 L20Z ≈ 2.23 PPU</span></td></tr><tr class=""><td><strong>round1_sigmoid（第 1 轮 · 探索）</strong><br><span class="subcell">8 卡 PPU · 32,768 细胞/步</span></td><td>与 round1 相同，仅将 SwiGLU 查表换为 Triton 直接 sigmoid 计算</td><td class="num">7.1339 s<br><span class="subcell pos">-14.0% vs 基线</span></td><td class="num">4,593</td><td class="num">187.59 TF/卡<br><span class="subcell">整机 1,501 TF</span></td><td class="num">48.98%</td><td class="num">45.3%<br><span class="subcell">1 L20Z ≈ 2.21 PPU</span></td></tr><tr class=""><td><strong>round2（第 2 轮）</strong><br><span class="subcell">8 卡 PPU · 32,768 细胞/步</span></td><td>手写原生 8×BF16 SwiGLU + MLP 双流并行 + 升级并按轴选用 FA3/FA2 + 融合在线噪声、dW 写出与精简查表/损失</td><td class="num">6.4890 s<br><span class="subcell pos">-21.7% vs 基线</span></td><td class="num">5,050</td><td class="num">206.23 TF/卡<br><span class="subcell">整机 1,650 TF</span></td><td class="num">53.85%</td><td class="num">49.8%<br><span class="subcell">1 L20Z ≈ 2.01 PPU</span></td></tr><tr class="row-hi"><td><strong>round3（第 3 轮 · 8 卡）</strong><br><span class="subcell">8 卡 PPU · 32,768 细胞/步</span></td><td>补齐 proj.dw 16 段融合归约 + 精调双流分块与 RoPE 线程 + 批量 EMA 更新 + 异步设备侧裁剪</td><td class="num"><strong>6.4560 s</strong><br><span class="subcell pos">-22.1% vs 基线</span></td><td class="num"><strong>5,076</strong></td><td class="num"><strong>207.29 TF/卡</strong><br><span class="subcell">整机 1,658 TF</span></td><td class="num"><strong class="pos">54.12%</strong></td><td class="num"><strong>50.1%</strong><br><span class="subcell">1 L20Z ≈ 2.00 PPU</span></td></tr><tr class="row-hi"><td><strong>round3（第 3 轮 · 单卡）</strong><br><span class="subcell">1 卡 PPU · 4,096 细胞/步</span></td><td>同配置单卡实测（无跨卡同步等待），便于直接定位单卡算子极限</td><td class="num"><strong>6.3753 s</strong><br><span class="subcell pos">-22.8% vs 单卡基线</span></td><td class="num"><strong>642</strong></td><td class="num"><strong>209.91 TF/卡</strong></td><td class="num"><strong class="pos">54.81%</strong></td><td class="num"><strong>50.3%</strong><br><span class="subcell">对比单卡 L20Z</span></td></tr><tr class=""><td><strong>多节点 6 机扩展（外部参考）</strong><br><span class="subcell">48 卡 PPU · 独立多节点基准</span></td><td>同构 123.5M 模型在 6×8 卡 RDMA 集群实测（A=3，强扩展 98.69% / 弱扩展 99.50%，非本仓现跑）</td><td class="num">等效 <strong>1.0767 s</strong><br><span class="subcell">实测 1.2113 s</span></td><td class="num"><strong>30,433</strong></td><td class="num">207.15 TF/卡<br><span class="subcell pos">集群 9,943 TF</span></td><td class="num">54.09%</td><td class="num">单卡 50.1%<br><span class="subcell pos">整集群 3.00× 8卡L20Z</span></td></tr><tr class="row-ref"><td><strong>对照平台：NVIDIA L20Z</strong><br><span class="subcell">8 卡 L20Z · 32,768 细胞/步</span></td><td>同仓同合成数据（cuda_ref：标准 cuBLASLt、TE SwiGLU、Hopper FA3/FA2、融合噪声与批量 EMA）</td><td class="num">3.2342 s<br><span class="subcell">单卡 3.2062 s</span></td><td class="num">10,132</td><td class="num">413.78 TF/卡<br><span class="subcell">整机 3,310 TF</span></td><td class="num">—</td><td class="num">100.0%<br><span class="subcell">对照平台</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="figcap">
+    口径说明：① 有效算力按 13 层双轴 Transformer、输入 patch 投影与 48 档输出头的精确矩阵乘与注意力运算量计算（<code>model_config.py::dense_model_flops_per_update</code>）；② MFU 统一以 ZW-M890L 标称稠密 BF16 峰值 <code>383 TFLOP/s</code> 为分母，NVIDIA L20Z 未统一公开稠密标称值故填 <code>—</code>（双平台 <code>8192³</code> 实测峰值对比见第 2、3 节）；③ 所有融合配置（<code>round0</code>–<code>round3</code> 与 <code>cuda_ref</code>）均使用原生合并的 <code>W12 (5120×640)</code> 权重与 FP32 主梯度原地累加，采用贴合生产实际的异步连续训练方式，仅在稳态计时窗口起止处同步一次取均步时；④ 所有本仓实测均开启 <code>--resident-batches 16</code> 将合成批次常驻显存，排除主机数据加载干扰，专注衡量计算、显存与卡间通信；⑤ 多节点 6 机行取自同构模型的独立多节点基准测试，详见第 4 节说明。
+  </p>
+</section>
+
+<nav class="toc">
+  <strong>章节导航：</strong>
+  <a href="#sec-rounds">1. 多轮纯 BF16 优化详析</a>
+  <a href="#sec-ppu-specific">1.3 仅 PPU 专属算子前后对比</a>
+  <a href="#sec-roofline">2. 8 卡硬件峰值与 383 TF 差距分析</a>
+  <a href="#sec-l20z">3. 与 NVIDIA L20Z 同仓对照</a>
+  <a href="#sec-multinode">4. 多节点扩展参考（外部基准）</a>
+  <a href="#sec-repro">5. 软件依赖、复现命令与证据索引</a>
+</nav>
+
+<section id="sec-rounds">
+  <h2>1. 单机多轮纯 BF16 优化详析（8.29 s → 6.46 s）</h2>
+  <p><strong>核心结论：</strong>在不改变模型参数量（123,543,040）、网络结构和纯 BF16 精度的前提下，通过三轮递进优化，本仓 8×ZW-M890L 单步训练耗时从 <strong>8.2906 s</strong> 压降至 <strong>6.4560 s</strong>（<strong>缩短 1,834.7 ms/步，吞吐提高 28.4%</strong>）；单卡步时同步从 <strong>8.2566 s</strong> 降至 <strong>6.3753 s</strong>（<strong>缩短 1,881.3 ms/步</strong>）。全部优化以声明式配置集中在 <code>ppu_core/profiles.py</code>，可直接按 <code>--opt-profile</code> 一键切换复现。</p>
+
+  <div class="callout">
+    <strong>模型计算特征与统一底座速览：</strong>每张卡单个微批处理 256 个细胞（2 组 × 128 细胞），每个细胞经固定置换与 32 基因分块后得到 580 个基因 patch + 5 个前缀 = <strong>585 个 token</strong>，展平后特征矩阵为 <strong>149,760 行 × 640 维</strong>，依次经过 13 层交错双轴 Transformer（7 层沿 585 序列轴做注意力，6 层沿 128 细胞轴做注意力），每卡累积 16 个微批更新一次参数。全部融合配置均采用无兼容包袱的原生合并 <code>W12 (5120×640)</code> 权重（共 83 个参数张量、123,543,040 参数，与 <code>portable</code> 权重仅在加载/校验边界自动转换），反向直接原地累加至 DDP 桶内的 FP32 主梯度存储，消除每微批梯度拆分拷贝；每步采用生产态异步推进，仅在稳态窗口起止处同步取均值。
+  </div>
+
+  <svg viewBox="0 0 980 412" width="100%" role="img" aria-label="PPU 多轮优化单步耗时演进与 L20Z 对照" style="display:block;max-width:960px;margin:12px 0">
+  <rect x="0" y="0" width="980" height="412" fill="#fbfcf9" rx="6" stroke="#d4ddd6"/>
+  <text x="16" y="28" font-size="14" font-weight="700" fill="#182521">纯 BF16 训练步时演进（同仓合成数据，每卡 2 组 × 16 微批，耗时越短越快）</text>
+  <line x1="378" y1="48" x2="378" y2="398" stroke="#8a9c93" stroke-width="1.2"/>
+  <text x="16" y="69" font-size="13" font-weight="600" fill="#182521">PPU · round0（8 卡初始基线）</text><text x="16" y="86" font-size="11" fill="#54655d">未做 PPU 定制优化 · 161.4 TF/卡 · MFU 42.1%</text><rect x="378" y="61" width="375.0" height="22" fill="#8d9b94" rx="3"/><text x="761.0" y="76" font-size="12" font-weight="700" fill="#8d9b94">8.2906 s（3,952 细胞/秒）</text><text x="16" y="117" font-size="13" font-weight="600" fill="#182521">PPU · round1（8 卡 · 查表保真）</text><text x="16" y="134" font-size="11" fill="#54655d">dW 分段 + 转置缓存 + 65组BMM + 融合RMS + 查表门控</text><rect x="378" y="109" width="326.2" height="22" fill="#5a8c7d" rx="3"/><text x="712.2" y="124" font-size="12" font-weight="700" fill="#5a8c7d">7.2125 s（4,543 细胞/秒）</text><text x="16" y="165" font-size="13" font-weight="600" fill="#182521">PPU · round1_sigmoid（8 卡探索）</text><text x="16" y="182" font-size="11" fill="#54655d">直接计算 sigmoid 门控 · 187.6 TF/卡 · MFU 49.0%</text><rect x="378" y="157" width="322.7" height="22" fill="#467f8c" rx="3"/><text x="708.7" y="172" font-size="12" font-weight="700" fill="#467f8c">7.1339 s（4,593 细胞/秒）</text><text x="16" y="213" font-size="13" font-weight="600" fill="#182521">PPU · round2（8 卡）</text><text x="16" y="230" font-size="11" fill="#54655d">原生向量化门控 + 双流并行 + 新版 FA3/FA2 + 融合噪声</text><rect x="378" y="205" width="293.5" height="22" fill="#2d7fa3" rx="3"/><text x="679.5" y="220" font-size="12" font-weight="700" fill="#2d7fa3">6.4890 s（5,050 细胞/秒）</text><text x="16" y="261" font-size="13" font-weight="600" fill="#182521">PPU · round3（8 卡）</text><text x="16" y="278" font-size="11" fill="#54655d">补齐 proj.dw 16 段 + 线程精调 + 批量 EMA · 累计缩短 1.83 s</text><rect x="378" y="253" width="292.0" height="22" fill="#14634e" rx="3"/><text x="678.0" y="268" font-size="12" font-weight="700" fill="#14634e">6.4560 s（5,076 细胞/秒）</text><text x="16" y="309" font-size="13" font-weight="600" fill="#182521">PPU · round3（单卡参考）</text><text x="16" y="326" font-size="11" fill="#54655d">无跨卡同步 · 209.9 TF/卡 · MFU 54.8%</text><rect x="378" y="301" width="288.4" height="22" fill="#0f4d3c" rx="3"/><text x="674.4" y="316" font-size="12" font-weight="700" fill="#0f4d3c">6.3753 s（642 细胞/秒）</text><text x="16" y="357" font-size="13" font-weight="600" fill="#182521">对照：NVIDIA L20Z · cuda_ref（8 卡）</text><text x="16" y="374" font-size="11" fill="#54655d">同仓同合成数据 · 413.8 TF/卡 · 约 2.00× PPU</text><rect x="378" y="349" width="146.3" height="22" fill="#5f6e78" rx="3"/><text x="532.3" y="364" font-size="12" font-weight="700" fill="#5f6e78">3.2342 s（10,132 细胞/秒）</text>
+</svg>
+  <p class="figcap">图 1：同仓合成数据（<code>data/dummy.npz</code>）下 PPU 5 档配置与 NVIDIA L20Z 对照的单步稳定耗时（8 卡均取第 5→16 步同步窗口均值，单卡取第 5→10 步同步窗口均值，全程零回退）。</p>
+
+  <h3>1.1 三轮优化的递进拆解（为什么慢 → 怎么改 → 收益与精度）</h3>
+  <div class="round-box">
+    <h4>第 1 轮（<code>round0 → round1</code>，8 卡缩短 1,078 ms/步；<code>round1_sigmoid</code> 缩短 1,157 ms/步）</h4>
+    <ol>
+      <li><strong>线性层权重梯度（<code>dW</code>）沿超长累加维分段归约</strong>：求 <code>dW = dY<sup>T</sup> · X</code> 时输出矩阵很小（如 <code>1920×640</code>），但累加维 <code>K</code> 高达 <strong>149,760</strong>。PPU 底层矩阵库 <code>acblasLt</code> 对该形状未自动切分 <code>K</code> 维，并行块数不足导致计算单元闲置。将 <code>K</code> 切为 5–10 段改用 <code>torch.bmm</code> 并行计算再求和，使 <code>w12.dw</code>/<code>w3.dw</code>/<code>qkv.dw</code> 单算子快 <strong>1.35–1.97×</strong>。</li>
+      <li><strong>权重转置缓存与 65 组行分批矩阵乘</strong>：每次参数更新后预整理一份连续的转置权重副本供 16 个微批复用（提速 <code>w12.dx</code>/<code>qkv.dx</code>/<code>w3.dx</code>/<code>proj.dx</code>）；同时将 <code>w3.fwd</code>、<code>proj.fwd</code>、<code>proj.dx</code> 的 149,760 行按 65 组（每组 2,304 行）做批量矩阵乘，改善窄输出层调度效率。</li>
+      <li><strong>融合 Triton RMSNorm 反向</strong>：将残差梯度叠加、RMSNorm 求导、双轴行重排与缩放权重局部梯度汇总压进单趟显存扫描，并将网格调优为 PPU 友好的 <code>4096 programs / 1 warp</code>。</li>
+      <li><strong>绕开镜像预装 TE 提速 SwiGLU（保真查表与直接 sigmoid 两条路径）</strong>：镜像预装的 <code>transformer-engine 2.18.0+v0.2.0.ppu2.2.0</code> 的 SwiGLU 单层前反向高达 <code>5.17 ms</code>。<code>round1</code> 利用 BF16 编码总数有限且正负对称的性质，把 8,192 项 FP32 sigmoid 存入 <strong>32 KiB</strong> 高速片上内存查表，在全部 65,536 种 BF16 数值上与 TE <strong>逐比特一致</strong>；<code>round1_sigmoid</code> 则直接用 Triton 计算 sigmoid，步时再快 79 ms。</li>
+    </ol>
+  </div>
+
+  <div class="round-box">
+    <h4>第 2 轮（<code>round1 → round2</code>，8 卡再缩短 724 ms/步，预留显存直降 13.1 GiB）</h4>
+    <ol>
+      <li><strong>手写原生 8×BF16 向量化 SwiGLU（<code>csrc/gate.cu</code>）</strong>：用标准 CUDA C++ 编写满宽 128-bit 访存的门控核（每次合并读写 8 个连续 BF16 数值），单算子相对镜像预装 TE 提速 <strong>2.11–2.13×</strong>。</li>
+      <li><strong>MLP 按行分块双流并行（<code>gate_pipeline.py</code>）</strong>：矩阵乘受限于计算单元，而 SwiGLU 受限于显存带宽与向量单元。将 149,760 行分块后交由两条 CUDA 流错开推进——一条流算下一块矩阵乘的同时，另一条流算上一块 SwiGLU。13 层剖析显示，双流并行在完整层间可重叠省下 <strong>50.6 ms/微批</strong> 实际耗时。</li>
+      <li><strong>升级并按序列长度选用 FlashAttention（<code>FA3 3.0.0</code> + <code>FA2 2.8.2</code>）</strong>：镜像内置旧版 <code>FA3 2.8.2</code> 在长轴反向与短轴上较慢。升级厂商包后，长轴（<code>L=585</code>）采用“新版 FA3 前向 + 新版 FA2 反向”，短轴（<code>N=128</code>）采用“新版 FA2 前反向”。</li>
+      <li><strong>融合在线加噪、dW 归约写出与输入/输出精简</strong>：用 32 行 CUDA Philox 核（<code>csrc/noise.cu</code>）合并在线掩码与时间采样；将 <code>dW</code> 多段求和、转置和 FP32 原地累加合成单核写出（<code>dw_epilogue.py</code>）；启用因式分解的 patch 查表（<code>patch_lookup.py</code>）与精简掩码交叉熵（<code>masked_ce.py</code>），避免物化完整的 <code>[256, 18533, 640]</code> 临时嵌入张量，8 卡峰值预留显存从 <strong>68.0 GiB 骤降至 54.9 GiB</strong>（活跃显存 <code>53.14 GiB</code>）。</li>
+    </ol>
+  </div>
+
+  <div class="round-box">
+    <h4>第 3 轮（<code>round2 → round3</code>，8 卡再缩短 33 ms/步，单卡再缩短 32 ms/步）</h4>
+    <p>收尾所有纯 BF16 细节收益：① 补齐此前未分段的注意力输出投影 <code>proj.dw</code>（16 段融合归约，带尾部安全折叠）；② 精调双流门控分块尺寸与线程数（前向 <code>11520 行 / 64 线程</code>，反向 <code>37440 行 / 128 线程</code>）；③ 调优 RoPE 线程数（<code>rope_warps=1</code>）；④ 用 <code>torch._foreach_lerp_</code> 批量更新全部 83 个 EMA 参数张量；⑤ 将梯度范数检查、裁剪与损失聚合保持在设备侧异步完成，消除步末主机同步等待，8 卡全程保持 <code>1300 MHz</code> 满频、卡均功耗 <code>807.7 W</code>。</p>
+  </div>
+
+  <h3>1.2 各配置 8 卡 / 单卡耗时、功耗、显存与数值校验汇总</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>配置</th>
+          <th class="num">8 卡稳态步时 ↓</th>
+          <th class="num">单卡稳态步时 ↓</th>
+          <th class="num">8 卡峰值显存（活跃 / 预留）</th>
+          <th class="num">8 卡均值 / 峰值功耗</th>
+          <th class="num">平均主频</th>
+          <th class="num">末步训练 loss</th>
+          <th class="num">固定输入数值校验</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>PPU · round0（基线）</strong></td><td class="num"><strong>8.2906 s</strong></td><td class="num">8.2566 s</td><td class="num">54.74 / 67.83 GiB</td><td class="num">726.8 / 764 W</td><td class="num">1300 MHz</td><td class="num">3.849422</td><td class="num pos">通过（loss 差 3.3e-04）</td></tr><tr><td><strong>PPU · round1（查表保真）</strong></td><td class="num"><strong>7.2125 s</strong></td><td class="num">7.1440 s</td><td class="num">54.97 / 67.99 GiB</td><td class="num">771.1 / 812 W</td><td class="num">1300 MHz</td><td class="num">3.849421</td><td class="num pos">通过（loss 差 3.3e-04）</td></tr><tr><td><strong>PPU · round1_sigmoid</strong></td><td class="num"><strong>7.1339 s</strong></td><td class="num">7.0626 s</td><td class="num">54.97 / 67.99 GiB</td><td class="num">774.8 / 817 W</td><td class="num">1300 MHz</td><td class="num">3.849421</td><td class="num pos">通过（loss 差 2.8e-04）</td></tr><tr><td><strong>PPU · round2</strong></td><td class="num"><strong>6.4890 s</strong></td><td class="num">6.4077 s</td><td class="num">53.14 / 54.87 GiB</td><td class="num">806.7 / 849 W</td><td class="num">1300 MHz</td><td class="num">3.849422</td><td class="num pos">通过（loss 差 2.2e-04）</td></tr><tr><td><strong>PPU · round3</strong></td><td class="num"><strong>6.4560 s</strong></td><td class="num">6.3753 s</td><td class="num">53.02 / 55.30 GiB</td><td class="num">807.7 / 849 W</td><td class="num">1300 MHz</td><td class="num">3.849423</td><td class="num pos">通过（loss 差 2.2e-04）</td></tr><tr class="row-ref"><td><strong>NVIDIA L20Z · cuda_ref</strong></td><td class="num"><strong>3.2342 s</strong></td><td class="num">3.2062 s</td><td class="num">52.50 / 54.05 GiB</td><td class="num">692.1 / 700 W</td><td class="num">1662 MHz</td><td class="num">3.772433（20步）</td><td class="num pos">通过（loss 差 5.3e-04）</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="figcap">注：PPU 8 卡测试均跑 16 步（前 4 步热身，取后 12 步同步窗口均值），单卡跑 10 步；L20Z 8 卡跑 20 步（后 15 步同步窗口均值），单卡跑 12 步。在完全相同的第 10 步上，单卡 L20Z 训练损失为 <code>3.916108</code>，单卡 PPU <code>round3</code> 为 <code>3.916109</code>，跨硬件平台吻合至 <code>2.4e-07</code>；全部 6 项配置均通过 16 微批原地主梯度精确累加校验且 <code>fallback_count = 0</code>。</p>
+
+  <h3 id="sec-ppu-specific">1.3 仅 PPU 需要专门优化的算子前后耗时对比与总计省时</h3>
+  <p>上述三轮改动中，融合 RMSNorm 反向、在线噪声核、输入/输出查表精简、RoPE 调优和批量 EMA 属于跨平台通用优化；而以下 <strong>5 类、18 项算子</strong>则源于 PPU 底层矩阵库（<code>acblasLt</code>）、镜像预装 TE（<code>2.18.0+v0.2.0.ppu2.2.0</code>）、FlashAttention 后端版本及算力/带宽配比差异，<strong>仅在 PPU 上需要专门攻关</strong>。我们使用本仓 <code>benchmarks/bench_ppu_specific_ops.py</code> 在同一张 ZW-M890L（GPU 0）上，按“优化前 → 优化后 → 优化前”做了 7 轮交替配对实测：</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>仅 PPU 专属优化项 / 算子</th>
+          <th>具体改法（优化前 → 优化后）</th>
+          <th class="num">优化前 ↓</th>
+          <th class="num">优化后 ↓</th>
+          <th class="num">单算子提速 ↑</th>
+          <th class="num">每步次数</th>
+          <th class="num">每步省下时间 ↑</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="row-group"><td colspan="6"><strong>① 线性层权重梯度（dW）沿长维分段归约与融合写出</strong><br><span class="subcell">NVIDIA cuBLASLt 会自动按需启用 split-K；PPU 底层库 acblasLt 对 K=149,760 瘦长矩阵未自动切分，需手动分段并融合写出</span></td><td class="num"><strong>+735.5 ms/步</strong><br><span class="subcell">占 47.9%</span></td></tr><tr><td>MLP 升维权重梯度 W12<br><span class="subcell">5120×640，K=149,760</span></td><td>单次矩阵乘 → 5 段批量矩阵乘 + 融合写出</td><td class="num">4.144 ms</td><td class="num"><strong>3.078 ms</strong></td><td class="num pos">1.35×</td><td class="num">208</td><td class="num">+221.6 ms</td></tr><tr><td>MLP 降维权重梯度 W3<br><span class="subcell">640×2560，K=149,760</span></td><td>单次矩阵乘 → 10 段批量矩阵乘 + 融合写出</td><td class="num">2.675 ms</td><td class="num"><strong>1.588 ms</strong></td><td class="num pos">1.68×</td><td class="num">208</td><td class="num">+226.1 ms</td></tr><tr><td>注意力 QKV 权重梯度<br><span class="subcell">1920×640，K=149,760</span></td><td>单次矩阵乘 → 10 段批量矩阵乘 + 融合写出</td><td class="num">2.625 ms</td><td class="num"><strong>1.332 ms</strong></td><td class="num pos">1.97×</td><td class="num">208</td><td class="num">+268.9 ms</td></tr><tr><td>注意力输出投影权重梯度 proj<br><span class="subcell">640×640，K=149,760</span></td><td>单次矩阵乘 → 16 段批量矩阵乘 + 融合写出</td><td class="num">0.665 ms</td><td class="num"><strong>0.575 ms</strong></td><td class="num pos">1.16×</td><td class="num">208</td><td class="num">+18.9 ms</td></tr><tr class="row-group"><td colspan="6"><strong>② SwiGLU 激活门控原生 CUDA 向量化重写（不含双流重叠）</strong><br><span class="subcell">NVIDIA 上 TE SwiGLU 已接近显存满带宽；PPU 镜像预装的 TE（2.18.0+v0.2.0.ppu2.2.0）偏慢，需重写 8×BF16 满宽访存核</span></td><td class="num"><strong>+568.3 ms/步</strong><br><span class="subcell">占 37.0%</span></td></tr><tr><td>SwiGLU 激活前向<br><span class="subcell">149,760×5120 → 2560</span></td><td>PPU 镜像预装 TE → 原生 8×BF16 向量化核 gate.so</td><td class="num">2.059 ms</td><td class="num"><strong>0.978 ms</strong></td><td class="num pos">2.11×</td><td class="num">208</td><td class="num">+224.9 ms</td></tr><tr><td>SwiGLU 激活反向<br><span class="subcell">149,760×5120</span></td><td>PPU 镜像预装 TE → 原生 8×BF16 向量化核 gate.so</td><td class="num">3.107 ms</td><td class="num"><strong>1.456 ms</strong></td><td class="num pos">2.13×</td><td class="num">208</td><td class="num">+343.4 ms</td></tr><tr class="row-group"><td colspan="6"><strong>③ PPU 版 FlashAttention 升级与按轴选用（FA3 / FA2）</strong><br><span class="subcell">PPU 镜像预装的旧版 FA3（2.8.2）在长轴反向与短轴上偏慢，需升级厂商包并按序列长度分别选用 FA3 与 FA2</span></td><td class="num"><strong>+93.7 ms/步</strong><br><span class="subcell">占 6.1%</span></td></tr><tr><td>基因长轴注意力前向（L=585）<br><span class="subcell">7 层，256×585</span></td><td>旧版 FA3 2.8.2 → 新版 FA3 3.0.0（基本持平）</td><td class="num">1.972 ms</td><td class="num"><strong>1.972 ms</strong></td><td class="num">1.00×</td><td class="num">112</td><td class="num">-0.00 ms</td></tr><tr><td>基因长轴注意力反向（L=585）<br><span class="subcell">7 层，256×585</span></td><td>旧版 FA3 2.8.2 → 改用新版 FA2 2.8.2</td><td class="num">5.909 ms</td><td class="num"><strong>5.409 ms</strong></td><td class="num">1.09×</td><td class="num">112</td><td class="num">+55.9 ms</td></tr><tr><td>细胞短轴注意力前向（N=128）<br><span class="subcell">6 层，1170×128</span></td><td>旧版 FA3 2.8.2 → 改用新版 FA2 2.8.2</td><td class="num">0.773 ms</td><td class="num"><strong>0.607 ms</strong></td><td class="num pos">1.27×</td><td class="num">96</td><td class="num">+16.0 ms</td></tr><tr><td>细胞短轴注意力反向（N=128）<br><span class="subcell">6 层，1170×128</span></td><td>旧版 FA3 2.8.2 → 改用新版 FA2 2.8.2</td><td class="num">2.114 ms</td><td class="num"><strong>1.887 ms</strong></td><td class="num">1.12×</td><td class="num">96</td><td class="num">+21.8 ms</td></tr><tr class="row-group"><td colspan="6"><strong>④ 权重转置缓存与 65 组行分批矩阵乘（dX 与窄输出层）</strong><br><span class="subcell">cuBLASLt 对转置排布与大行数窄矩阵调度成熟；PPU 上提前整理连续转置权重并将 149,760 行按 65 组批算可明显提速</span></td><td class="num"><strong>+73.4 ms/步</strong><br><span class="subcell">占 4.8%</span></td></tr><tr><td>MLP 升维输入梯度 W12.dX<br><span class="subcell">149,760×640，K=5120</span></td><td>直接按原排布相乘 → 复用预转置连续权重</td><td class="num">3.133 ms</td><td class="num"><strong>3.048 ms</strong></td><td class="num">1.03×</td><td class="num">208</td><td class="num">+17.9 ms</td></tr><tr><td>注意力 QKV 输入梯度<br><span class="subcell">149,760×640，K=1920</span></td><td>直接按原排布相乘 → 复用预转置连续权重</td><td class="num">1.263 ms</td><td class="num"><strong>1.236 ms</strong></td><td class="num">1.02×</td><td class="num">208</td><td class="num">+5.6 ms</td></tr><tr><td>MLP 降维输入梯度 W3.dX<br><span class="subcell">149,760×2560，K=640</span></td><td>直接按原排布相乘 → 复用预转置连续权重</td><td class="num">1.912 ms</td><td class="num"><strong>1.862 ms</strong></td><td class="num">1.03×</td><td class="num">208</td><td class="num">+10.5 ms</td></tr><tr><td>MLP 降维前向 W3.fwd<br><span class="subcell">149,760×640，K=2560</span></td><td>单次矩阵乘 → 65 组行分批矩阵乘（2304 行/组）</td><td class="num">1.659 ms</td><td class="num"><strong>1.548 ms</strong></td><td class="num">1.07×</td><td class="num">208</td><td class="num">+23.0 ms</td></tr><tr><td>注意力输出投影前向 proj.fwd<br><span class="subcell">149,760×640，K=640</span></td><td>单次矩阵乘 → 65 组行分批矩阵乘</td><td class="num">0.539 ms</td><td class="num"><strong>0.500 ms</strong></td><td class="num">1.08×</td><td class="num">208</td><td class="num">+8.0 ms</td></tr><tr><td>注意力输出投影输入梯度 proj.dX<br><span class="subcell">149,760×640，K=640</span></td><td>单次矩阵乘 → 预转置缓存 + 65 组行分批矩阵乘</td><td class="num">0.499 ms</td><td class="num"><strong>0.459 ms</strong></td><td class="num">1.09×</td><td class="num">208</td><td class="num">+8.4 ms</td></tr><tr class="row-group"><td colspan="6"><strong>⑤ MLP 按行分块双流并行（仅计相对原生门控串行的净增量）</strong><br><span class="subcell">L20Z 算力与显存带宽均已近饱和、串行更快；PPU 显存带宽相对充裕，用双流让矩阵乘与门控同时执行可净省等待时间</span></td><td class="num"><strong>+65.3 ms/步</strong><br><span class="subcell">占 4.3%</span></td></tr><tr><td>MLP 前向（W12 矩阵乘 + SwiGLU）<br><span class="subcell">分块 11,520 行，双流</span></td><td>串行执行（W12 + gate.so）→ 按块双流并行重叠</td><td class="num">4.684 ms</td><td class="num"><strong>4.437 ms</strong></td><td class="num">1.06×</td><td class="num">208</td><td class="num">+51.4 ms</td></tr><tr><td>MLP 反向（W3.dX + SwiGLU 反向）<br><span class="subcell">分块 37,440 行，双流</span></td><td>串行执行（W3.dX + gate.so）→ 按块双流并行重叠</td><td class="num">3.324 ms</td><td class="num"><strong>3.257 ms</strong></td><td class="num">1.02×</td><td class="num">208</td><td class="num">+13.9 ms</td></tr><tr class="row-total"><td colspan="5"><strong>总计：以上 5 类、18 项仅 PPU 专属优化单步省下时间合计（无重复计算）</strong><br><span class="subcell">同卡 ZW-M890L（GPU 0）7 轮 A1–B–A2 交替配对实测，18/18 精度校验通过、零异常回退</span></td><td class="num"><strong>16 微批/步</strong></td><td class="num pos"><strong>+1,536.1 ms/步</strong><br><span class="subcell">约 1.536 s/步</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout">
+    <strong>口径与对账说明：</strong>
+    <ul>
+      <li><strong>前两大项占 84.9% 的核心收益</strong>：仅 <code>dW</code> 长维分段归约（<strong>+735.5 ms/步</strong>）与原生 <code>gate.so</code> SwiGLU 重写（<strong>+568.3 ms/步</strong>）两项就占了全部 PPU 专属省时（<strong>+1,536.1 ms/步</strong>）的 <strong>84.9%</strong>。</li>
+      <li><strong>严格互斥、零重复计算</strong>：SwiGLU 重写仅衡量独立算子提速；MLP 双流并行直接拿重写后的串行 <code>gate.so</code> 做基线，只计双流重叠额外省下的 <code>+65.3 ms/步</code> 净收益；FlashAttention 四项在 3 个独立子进程中隔离加载系统旧版与升级包并用同一份输入张量实测（长轴前向基本持平，真实提速来自把长轴反向与短轴前反向切换至新版 FA2）。</li>
+      <li><strong>与整步实减（8 卡 -1,834.7 ms / 单卡 -1,881.3 ms）的对账</strong>：两平台共用的通用优化未计入上表——例如同卡对照实测融合 <code>RMSNorm</code> 反向另省 <strong>+39.0 ms/步</strong>（<code>0.511 → 0.418 ms/次</code>，<code>1.22×</code>，416 次/步），加上 <code>patch_lookup</code>/<code>masked_ce</code>（大幅降低显存占用，使 8 卡峰值预留显存直降 <code>13.1 GiB</code> 并减少基因级临时张量读写）、<code>noise.so</code>、RoPE 线程调优与批量 EMA，叠加后与端到端实测总降幅高度自洽。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="sec-roofline">
+  <h2>2. 8 卡硬件实测峰值摸底与 383 TFLOP/s 标称差距分析</h2>
+  <p><strong>主要结论：</strong>使用本仓 <code>benchmarks/bench_roofline.py</code> 在 8×ZW-M890L 上执行同步多卡压测与 150 ms 级功耗/主频遥测，实测 8 卡同时运行 <code>8192³ NT</code> BF16 大方阵的持续算力为 <strong>342.46 TFLOP/s</strong>（占标称 383 TF 的 <strong>89.41%</strong>，8 卡极差仅 0.09%），8 卡同时显存拷贝带宽为 <strong>2,428.06 GB/s</strong>（占标称 3,200 GB/s 的 <strong>75.88%</strong>）。标称值与实测峰值之间约 10.6% 的差距，以及进一步压低实际训练天花板的模型形状因素，均已定位清楚。</p>
+
+  <div class="callout">
+    <strong>压测指标说明：</strong>
+    <ul>
+      <li><strong><code>8192³</code>（<code>8192×8192×8192</code>）大方阵压测</strong>：连续执行两个 <code>8192×8192</code> 矩阵乘法（单次运算量约 1.10 TFLOPs），计算密度极高，是衡量 AI 芯片持续稠密算力天花板的通行标准。</li>
+      <li><strong><code>NT / NN / TN / TT</code> 排布</strong>：分别表示左、右矩阵是否转置存储；其中 <code>NT</code>（计算 <code>A × B<sup>T</sup></code>）是线性层前向最常见的连续访存排布，通常速度最快。</li>
+      <li><strong>850 W 功耗上限与满频折算</strong>：ZW-M890L 最高核心主频为 <code>1300 MHz</code>，单卡供电硬上限 <code>850 W</code>。高密矩阵撞到 850 W 上限时硬件自动降频；将降频算力乘以 <code>1300 / 实测平均主频</code>，即可反映计算单元每周期本身的实际效率。</li>
+    </ul>
+  </div>
+
+  <svg viewBox="0 0 960 562" width="100%" role="img" aria-label="ZW-M890L 8卡同时矩阵乘算力与 383 TFLOP/s 标称值对比" style="display:block;max-width:960px;margin:12px 0">
+  <rect x="0" y="0" width="960" height="562" fill="#fbfcf9" rx="6" stroke="#d4ddd6"/>
+  <text x="16" y="26" font-size="14" font-weight="700" fill="#182521">ZW-M890L 8 卡同时压测算力 vs 383 TFLOP/s 标称值（含 850 W 降频与满频折算点）</text>
+  <line x1="325" y1="50" x2="325" y2="524" stroke="#8a9c93" stroke-width="1.2"/>
+  <line x1="703.2" y1="48" x2="703.2" y2="524" stroke="#b34230" stroke-width="1.6" stroke-dasharray="5,4"/>
+  <text x="699.2" y="44" text-anchor="end" font-size="11.5" font-weight="700" fill="#b34230">标称 383.0 TF</text>
+  <text x="16" y="73" font-size="12.5" font-weight="600" fill="#182521">BF16 8192×8192×8192 (NT)</text><text x="16" y="89" font-size="10.8" fill="#54655d">满频最佳实测 · 8 卡差异仅 0.09%</text><rect x="325" y="64" width="338.2" height="21" fill="#14634e" rx="3"/><text x="670.2" y="79" font-size="11.2" font-weight="600" fill="#14634e">342.5 TF（89.4%）· 1295MHz/535W</text><text x="16" y="119" font-size="12.5" font-weight="600" fill="#182521">BF16 12288×12288×12288 (NT)</text><text x="16" y="135" font-size="10.8" fill="#54655d">单卡最高达 356.2 TF · 触发 850 W 降频</text><rect x="325" y="110" width="335.6" height="21" fill="#c77d28" rx="3"/><line x1="660.6" y1="120.5" x2="682.5" y2="120.5" stroke="#8f3023" stroke-width="1.5" stroke-dasharray="3,2"/><circle cx="682.5" cy="120.5" r="3.5" fill="#8f3023"/><text x="689.5" y="125" font-size="11.2" font-weight="600" fill="#c77d28">339.8 TF（88.7%）· 1220MHz/851W</text><text x="16" y="165" font-size="12.5" font-weight="600" fill="#182521">BF16 16384×16384×16384 (NT)</text><text x="16" y="181" font-size="10.8" fill="#54655d">超大矩阵触发 850 W 功耗上限 · 均值 1219 MHz</text><rect x="325" y="156" width="332.6" height="21" fill="#c77d28" rx="3"/><line x1="657.6" y1="166.5" x2="679.6" y2="166.5" stroke="#8f3023" stroke-width="1.5" stroke-dasharray="3,2"/><circle cx="679.6" cy="166.5" r="3.5" fill="#8f3023"/><text x="686.6" y="171" font-size="11.2" font-weight="600" fill="#c77d28">336.8 TF（87.9%）· 1219MHz/852W</text><text x="16" y="211" font-size="12.5" font-weight="600" fill="#182521">BF16 8192×8192×8192 (NN)</text><text x="16" y="227" font-size="10.8" fill="#54655d">非转置右矩阵较 NT 略慢 4.0%</text><rect x="325" y="202" width="324.8" height="21" fill="#2d7fa3" rx="3"/><text x="656.8" y="217" font-size="11.2" font-weight="600" fill="#2d7fa3">328.9 TF（85.9%）· 1291MHz/784W</text><text x="16" y="257" font-size="12.5" font-weight="600" fill="#182521">FP16 8192×8192×8192 (NT)</text><text x="16" y="273" font-size="10.8" fill="#54655d">触发 850 W 上限 · 均值降至 1196 MHz</text><rect x="325" y="248" width="317.4" height="21" fill="#c77d28" rx="3"/><line x1="642.4" y1="258.5" x2="669.9" y2="258.5" stroke="#8f3023" stroke-width="1.5" stroke-dasharray="3,2"/><circle cx="669.9" cy="258.5" r="3.5" fill="#8f3023"/><text x="676.9" y="263" font-size="11.2" font-weight="600" fill="#c77d28">321.4 TF（83.9%）· 1196MHz/851W</text><text x="16" y="303" font-size="12.5" font-weight="600" fill="#182521">BF16 4096×4096×4096 (NT)</text><text x="16" y="319" font-size="10.8" fill="#54655d">中等方阵并行规模偏小 · 占标称 75.4%</text><rect x="325" y="294" width="285.3" height="21" fill="#2d7fa3" rx="3"/><text x="617.3" y="309" font-size="11.2" font-weight="600" fill="#2d7fa3">289.0 TF（75.4%）· 1296MHz/838W</text><text x="16" y="349" font-size="12.5" font-weight="600" fill="#182521">实际模型矩阵：W12.dX (K=5120)</text><text x="16" y="365" font-size="10.8" fill="#54655d">149760×640×5120 (NT) · 触发轻度降频</text><rect x="325" y="340" width="308.5" height="21" fill="#c77d28" rx="3"/><line x1="633.5" y1="350.5" x2="643.4" y2="350.5" stroke="#8f3023" stroke-width="1.5" stroke-dasharray="3,2"/><circle cx="643.4" cy="350.5" r="3.5" fill="#8f3023"/><text x="650.4" y="355" font-size="11.2" font-weight="600" fill="#c77d28">312.4 TF（81.6%）· 1260MHz/849W</text><text x="16" y="395" font-size="12.5" font-weight="600" fill="#182521">实际模型矩阵：W3 前向 (K=2560)</text><text x="16" y="411" font-size="10.8" fill="#54655d">149760×640×2560 (NN) · 占标称 75.3%</text><rect x="325" y="386" width="284.7" height="21" fill="#2d7fa3" rx="3"/><text x="616.7" y="401" font-size="11.2" font-weight="600" fill="#2d7fa3">288.3 TF（75.3%）· 1292MHz/845W</text><text x="16" y="441" font-size="12.5" font-weight="600" fill="#182521">实际模型矩阵：W12 前向 (K=640)</text><text x="16" y="457" font-size="10.8" fill="#54655d">149760×5120×640 (NT) · 短累加维流水线未满</text><rect x="325" y="432" width="261.8" height="21" fill="#2d7fa3" rx="3"/><text x="593.8" y="447" font-size="11.2" font-weight="600" fill="#2d7fa3">265.1 TF（69.2%）· 1299MHz/838W</text><text x="16" y="487" font-size="12.5" font-weight="600" fill="#182521">实际模型矩阵：W3.dX (K=640)</text><text x="16" y="503" font-size="10.8" fill="#54655d">149760×2560×640 (NT) · 短累加维上限</text><rect x="325" y="478" width="260.5" height="21" fill="#2d7fa3" rx="3"/><text x="592.5" y="493" font-size="11.2" font-weight="600" fill="#2d7fa3">263.8 TF（68.9%）· 1299MHz/832W</text>
+  <rect x="16" y="535" width="11" height="11" fill="#14634e" rx="2"/>
+  <text x="32" y="544" font-size="11" fill="#23332d">满频最高实测（8192³ NT）</text>
+  <rect x="195" y="535" width="11" height="11" fill="#2d7fa3" rx="2"/>
+  <text x="211" y="544" font-size="11" fill="#23332d">满频或近满频</text>
+  <rect x="302" y="535" width="11" height="11" fill="#c77d28" rx="2"/>
+  <text x="318" y="544" font-size="11" fill="#23332d">触发 850 W 降频</text>
+  <circle cx="436" cy="540" r="3.5" fill="#8f3023"/>
+  <text x="446" y="544" font-size="11" fill="#23332d">按满频 1300 MHz 折算（349–362 TF，占标称 91%–95%）</text>
+</svg>
+  <p class="figcap">图 2：ZW-M890L 8 卡同时矩阵乘算力（实心柱）与标称 383 TFLOP/s（红虚线）对比。橙色柱表示触发 850 W 功耗降频的用例，红点为按满频 1300 MHz 折算后的能力（普遍在 349–362 TF，占标称 91%–95%）。</p>
+
+  <h3>2.1 实测 342.46 TF 与标称 383 TF 差距的四层原因</h3>
+  <ol>
+    <li><strong>首要原因 —— 850 W 功耗上限限制了超大矩阵与 FP16 的满频运行（拉低 6%–8%）</strong>：在 <code>8192³ NT</code> 下，8 卡基本维持在 <code>1295–1300 MHz</code>，稳定跑出 <strong>342.46 TF</strong>；而增大到 <code>12288³</code> 或 <code>16384³</code> 时，单卡瞬时峰值可冲到 <strong>356.2 TF（标称 93.0%）</strong>，整卡功耗立刻顶住 <strong>851–860 W</strong>，主频被迫压降至 <code>1219–1220 MHz</code>（<code>FP16 8192³</code> 进一步压至 <code>1196 MHz</code>、最低 <code>1087 MHz</code>）。按满频 1300 MHz 折算，三者分别达到 <strong>362.0 TF（94.5%）</strong>、<strong>359.1 TF（93.8%）</strong> 和 <strong>349.3 TF（91.2%）</strong>——说明计算单元理论能力贴近 383 TF，只是在 850 W 供电约束下无法同时满频跑满。</li>
+    <li><strong>次要原因 —— 满频下的底层矩阵库与排布开销（约 5%–10%）</strong>：即使不降频，<code>acblasLt</code> 切块与片上数据搬运仍有约 5%–7% 固有开销；且不同排布差异显著（单卡 GPU 0 实测：<code>NT 342.4 TF</code> &gt; <code>NN 330.9 TF</code> &gt; <code>TT 320.1 TF</code> &gt; <code>TN 309.3 TF</code>）。</li>
+    <li><strong>模型形状约束 —— 真实模型短累加维（<code>K=640</code>）压低有效上限</strong>：直接压测本模型主力 MLP 矩阵，<code>W12.dX</code>（<code>K=5120</code>）可达 <strong>312.4 TF</strong>，而累加维偏短（<code>K=640</code>）的 <code>W12.fwd</code> 与 <code>W3.dX</code> 上限仅 <strong>265.1 / 263.8 TF</strong>（仅占标称 69%），决定了纯 BF16 整网训练在 <code>207–210 TF</code> 附近已逼近物理上限。</li>
+    <li><strong>排除项</strong>：① 非过热降频（满载芯片最高温仅 <strong>48–53 °C</strong>）；② 非 8 卡争抢供电/总线（单卡 GPU 0 独立 <code>8192³ NT</code> 为 <code>342.41 TF</code>，与 8 卡同时 <code>342.46 TF</code> 几乎无差异）；③ 非数值精度误退回（单卡严格禁 TF32 的 <code>FP32 8192³ NT</code> 实测 <code>92.07 TF</code>，约 BF16 的 1/4）。</li>
+  </ol>
+
+  <h3>2.2 8×ZW-M890L 同时压测明细</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>压测项目（8 卡同时运行）</th>
+          <th class="num">8 卡均值 ↑</th>
+          <th class="num">8 卡最低–最高</th>
+          <th class="num">占标称比 ↑</th>
+          <th class="num">核心主频 MHz</th>
+          <th class="num">均值 / 峰值功耗</th>
+          <th class="num">最高温</th>
+          <th>功耗状态与满频折算</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>BF16 8192×8192×8192，NT 排布（主基准）</td><td class="num"><strong>342.46 TF</strong></td><td class="num">342.3–342.6</td><td class="num">89.41%</td><td class="num">1295（最低 1187）</td><td class="num">534.8 / 858 W</td><td class="num">52 °C</td><td>保持满频或近满频运行</td></tr><tr><td>BF16 8192×8192×8192，NN 排布</td><td class="num"><strong>328.92 TF</strong></td><td class="num">315.2–331.0</td><td class="num">85.88%</td><td class="num">1291（最低 1150）</td><td class="num">783.6 / 860 W</td><td class="num">53 °C</td><td>保持满频或近满频运行</td></tr><tr><td>BF16 12288×12288×12288，NT 排布</td><td class="num"><strong>339.85 TF</strong></td><td class="num">322.7–356.2</td><td class="num">88.73%</td><td class="num">1220（最低 1112）</td><td class="num">851.4 / 860 W</td><td class="num">53 °C</td><td>触及 850 W 功耗上限并降频；折回 1300 MHz 约 362.0 TF（94.5%）</td></tr><tr><td>BF16 16384×16384×16384，NT 排布</td><td class="num"><strong>336.80 TF</strong></td><td class="num">326.4–350.4</td><td class="num">87.94%</td><td class="num">1219（最低 1150）</td><td class="num">852.5 / 859 W</td><td class="num">52 °C</td><td>触及 850 W 功耗上限并降频；折回 1300 MHz 约 359.1 TF（93.8%）</td></tr><tr><td>BF16 16384×8192×8192，NT 排布</td><td class="num"><strong>327.15 TF</strong></td><td class="num">318.4–344.8</td><td class="num">85.42%</td><td class="num">1232（最低 1162）</td><td class="num">850.6 / 859 W</td><td class="num">52 °C</td><td>触及 850 W 功耗上限并降频；折回 1300 MHz 约 345.3 TF（90.1%）</td></tr><tr><td>BF16 4096×4096×4096，NT 排布</td><td class="num"><strong>288.95 TF</strong></td><td class="num">288.8–289.1</td><td class="num">75.44%</td><td class="num">1296（最低 1250）</td><td class="num">838.3 / 858 W</td><td class="num">51 °C</td><td>保持满频或近满频运行</td></tr><tr><td>FP16 8192×8192×8192，NT 排布</td><td class="num"><strong>321.43 TF</strong></td><td class="num">297.0–336.1</td><td class="num">83.92%</td><td class="num">1196（最低 1087）</td><td class="num">851.4 / 860 W</td><td class="num">52 °C</td><td>触及 850 W 功耗上限并降频；折回 1300 MHz 约 349.3 TF（91.2%）</td></tr><tr><td>模型矩阵：W12 输入梯度 (149760×640×5120 NT)</td><td class="num"><strong>312.42 TF</strong></td><td class="num">300.9–321.6</td><td class="num">81.57%</td><td class="num">1260（最低 1200）</td><td class="num">848.8 / 858 W</td><td class="num">52 °C</td><td>触及 850 W 功耗上限并降频；折回 1300 MHz 约 322.4 TF（84.2%）</td></tr><tr><td>模型矩阵：W3 前向 (149760×640×2560 NN)</td><td class="num"><strong>288.32 TF</strong></td><td class="num">279.6–290.1</td><td class="num">75.28%</td><td class="num">1292（最低 1237）</td><td class="num">845.4 / 858 W</td><td class="num">52 °C</td><td>保持满频或近满频运行</td></tr><tr><td>模型矩阵：W12 前向 (149760×5120×640 NT)</td><td class="num"><strong>265.08 TF</strong></td><td class="num">265.0–265.1</td><td class="num">69.21%</td><td class="num">1299（最低 1275）</td><td class="num">837.7 / 857 W</td><td class="num">52 °C</td><td>保持满频或近满频运行</td></tr><tr><td>模型矩阵：W3 输入梯度 (149760×2560×640 NT)</td><td class="num"><strong>263.76 TF</strong></td><td class="num">263.6–263.9</td><td class="num">68.87%</td><td class="num">1299（最低 1275）</td><td class="num">831.6 / 856 W</td><td class="num">52 °C</td><td>保持满频或近满频运行</td></tr><tr><td>HBM3e 显存拷贝带宽（1,024 MiB）</td><td class="num"><strong>2428.06 GB/s</strong></td><td class="num">2410.1–2435.3</td><td class="num">75.88%</td><td class="num">1300（最低 1300）</td><td class="num">722.6 / 841 W</td><td class="num">48 °C</td><td>显存频率稳定在 1600 MHz</td></tr><tr><td>HBM3e 显存拷贝带宽（512 MiB）</td><td class="num"><strong>2431.49 GB/s</strong></td><td class="num">2426.0–2437.1</td><td class="num">75.98%</td><td class="num">1300（最低 1300）</td><td class="num">593.3 / 646 W</td><td class="num">42 °C</td><td>显存频率稳定在 1600 MHz</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="sec-l20z">
+  <h2>3. 同仓同数据下的 ZW-M890L PPU 与 NVIDIA L20Z 对比</h2>
+  <p><strong>主要结论：</strong>在完全相同的 <code>sc_cluster_test2</code> 模型、<code>data/dummy.npz</code> 合成数据与 32,768 细胞批量下，8×ZW-M890L（<code>round3</code>，<strong>6.4560 s/步</strong>）达到 8×NVIDIA L20Z（<code>cuda_ref</code>，<strong>3.2342 s/步</strong>）的 <strong>50.1%</strong>（单卡对照 <strong>6.3753 s vs 3.2062 s</strong>，比值 <strong>50.3%</strong>，即 <strong>1 张 L20Z ≈ 2.0 张 PPU</strong>）。</p>
+  <p>在相同 8 卡持续压测脚本下，PPU 的 <code>8192³</code> 实测算力为 L20Z 的 <strong>48.3%</strong>（<code>342.5 vs 709.1 TF</code>），而真实训练速度达到 L20Z 的 <strong>50.1%–50.3%</strong>。核心原因有两点：① PPU 实测显存拷贝带宽达到 L20Z 的 <strong>80.3%</strong>（<code>2,428.1 vs 3,023.4 GB/s</code>），大幅缩小了归一化、位置编码等带宽敏感算子差距；② PPU 的 MLP 双流并行重叠省下了 <strong>50.6 ms/微批</strong>，把相对自身实测峰值的算力利用率推高到 <strong>60.5%</strong>（L20Z 为 <strong>58.4%</strong>）。</p>
+
+  <svg viewBox="0 0 960 296" width="100%" role="img" aria-label="单卡 13 层前反向算子耗时拆解对比" style="display:block;max-width:960px;margin:12px 0">
+  <rect x="0" y="0" width="960" height="296" fill="#fbfcf9" rx="6" stroke="#d4ddd6"/>
+  <text x="16" y="27" font-size="14" font-weight="700" fill="#182521">单卡跑完 13 层前反向的算子耗时构成（256 细胞 = 149,760 行 × 640 维）</text>
+  <text x="16" y="71" font-size="13" font-weight="600" fill="#182521">PPU · round0 基线（GPU 0）</text><text x="16" y="87" font-size="11" fill="#54655d">各算子累计 479.9 ms｜实际 479.0 ms</text><rect x="258.0" y="56" width="346.4" height="32" fill="#14634e" rx="2"/><text x="431.2" y="76" text-anchor="middle" font-size="11" font-weight="600" fill="#ffffff">312.1</text><rect x="604.4" y="56" width="74.6" height="32" fill="#d48c2e" rx="2"/><text x="641.7" y="76" text-anchor="middle" font-size="11" font-weight="600" fill="#ffffff">67.2</text><rect x="679.0" y="56" width="80.1" height="32" fill="#2d7fa3" rx="2"/><text x="719.0" y="76" text-anchor="middle" font-size="11" font-weight="600" fill="#ffffff">72.2</text><rect x="759.1" y="56" width="31.0" height="32" fill="#6e5aa3" rx="2"/><rect x="790.1" y="56" width="1.5" height="32" fill="#8a9c93" rx="2"/><text x="799.6" y="77" font-size="12" font-weight="700" fill="#182521">实际 479.0 ms</text>
+  <text x="16" y="143" font-size="13" font-weight="600" fill="#182521">PPU · round3（GPU 0）</text><text x="16" y="159" font-size="11" fill="#54655d">各算子累计 432.6 ms｜实际 381.6 ms</text><rect x="258.0" y="128" width="294.8" height="32" fill="#14634e" rx="2"/><text x="405.4" y="148" text-anchor="middle" font-size="11" font-weight="600" fill="#ffffff">265.6</text><rect x="552.8" y="128" width="83.4" height="32" fill="#d48c2e" rx="2"/><text x="594.5" y="148" text-anchor="middle" font-size="11" font-weight="600" fill="#ffffff">75.2</text><rect x="636.2" y="128" width="73.6" height="32" fill="#2d7fa3" rx="2"/><text x="673.0" y="148" text-anchor="middle" font-size="11" font-weight="600" fill="#ffffff">66.4</text><rect x="709.8" y="128" width="27.4" height="32" fill="#6e5aa3" rx="2"/><rect x="737.3" y="128" width="1.5" height="32" fill="#8a9c93" rx="2"/><line x1="681.5" y1="123" x2="681.5" y2="165" stroke="#b34230" stroke-width="2" stroke-dasharray="4,2"/><text x="677.5" y="120" text-anchor="end" font-size="10.8" font-weight="700" fill="#b34230">实际耗时 381.6 ms（双流重叠省 50.6 ms）</text><text x="746.8" y="149" font-size="12" font-weight="700" fill="#182521">累计 432.6 ms</text>
+  <text x="16" y="211" font-size="13" font-weight="600" fill="#182521">NVIDIA L20Z · cuda_ref（GPU 0）</text><text x="16" y="227" font-size="11" fill="#54655d">各算子累计 191.6 ms｜实际 193.5 ms</text><rect x="258.0" y="196" width="127.7" height="32" fill="#14634e" rx="2"/><text x="321.9" y="216" text-anchor="middle" font-size="11" font-weight="600" fill="#ffffff">115.1</text><rect x="385.7" y="196" width="28.6" height="32" fill="#d48c2e" rx="2"/><rect x="414.4" y="196" width="34.3" height="32" fill="#2d7fa3" rx="2"/><rect x="448.7" y="196" width="21.4" height="32" fill="#6e5aa3" rx="2"/><rect x="470.1" y="196" width="1.5" height="32" fill="#8a9c93" rx="2"/><text x="479.6" y="217" font-size="12" font-weight="700" fill="#182521">实际 193.5 ms（快 1.97×）</text>
+  <rect x="16" y="260" width="12" height="12" fill="#14634e" rx="2"/><text x="33" y="271" font-size="11.5" fill="#23332d">线性层矩阵乘</text><rect x="194" y="260" width="12" height="12" fill="#d48c2e" rx="2"/><text x="211" y="271" font-size="11.5" fill="#23332d">SwiGLU 激活门控</text><rect x="372" y="260" width="12" height="12" fill="#2d7fa3" rx="2"/><text x="389" y="271" font-size="11.5" fill="#23332d">FlashAttention</text><rect x="550" y="260" width="12" height="12" fill="#6e5aa3" rx="2"/><text x="567" y="271" font-size="11.5" fill="#23332d">归一化与位置编码</text><rect x="728" y="260" width="12" height="12" fill="#8a9c93" rx="2"/><text x="745" y="271" font-size="11.5" fill="#23332d">其余小算子</text>
+</svg>
+  <p class="figcap">图 3：单卡 13 层前反向核函数耗时构成对比（<code>benchmarks/bench_13layer.py</code> 实测）。PPU <code>round3</code> 各算子累计 <code>432.6 ms</code>，但因双流并行让矩阵乘与 SwiGLU 同时执行，实际耗时压低至 <code>381.6 ms</code>（与 L20Z 的 <code>193.5 ms</code> 之比为 <code>1.97×</code>）；原生合并 <code>W12</code> 与主梯度原地累加将两侧其余小算子压至不足 <code>0.9 ms</code>。</p>
+
+  <h3>3.1 硬件规格、训练吞吐与能效对比</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>对比维度（同仓同脚本现跑）</th>
+          <th class="num">ZW-M890L PPU（round3）</th>
+          <th class="num">NVIDIA L20Z（cuda_ref）</th>
+          <th>相对关系与说明</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>8 卡同时 8192³ BF16 实测持续峰值</td>
+          <td class="num"><strong>342.46 TF/卡</strong></td>
+          <td class="num"><strong>709.12 TF/卡</strong></td>
+          <td>PPU 为 L20Z 的 <strong>48.3%</strong>（持续压测下 L20Z 亦受 700 W TDP 约 1380 MHz 限制）</td>
+        </tr>
+        <tr>
+          <td>8 卡同时 HBM 显存拷贝带宽（1 GiB）</td>
+          <td class="num"><strong>2,428.1 GB/s</strong></td>
+          <td class="num"><strong>3,023.4 GB/s</strong></td>
+          <td>PPU 达到 L20Z 的 <strong class="pos">80.3%</strong>（显存带宽优势明显）</td>
+        </tr>
+        <tr>
+          <td>单卡显存容量 / 8 卡峰值显存（活跃 / 预留）</td>
+          <td class="num"><strong>96 GB</strong> / 53.0（55.3）GiB</td>
+          <td class="num">80 GB / 52.5（54.0）GiB</td>
+          <td>PPU 显存多 <strong>16 GB</strong>，剩余余量超过 40 GiB</td>
+        </tr>
+        <tr>
+          <td>单卡 13 层前反向实际耗时（GPU 0）</td>
+          <td class="num"><strong>381.56 ms</strong></td>
+          <td class="num"><strong>193.48 ms</strong></td>
+          <td>PPU 为 L20Z 的 <strong>50.7%</strong>（慢 1.97×）</td>
+        </tr>
+        <tr>
+          <td>8 卡训练步时 / 吞吐（32,768 细胞/步）</td>
+          <td class="num"><strong>6.4560 s</strong>（5,076 细胞/秒）</td>
+          <td class="num"><strong>3.2342 s</strong>（10,132 细胞/秒）</td>
+          <td>单卡速度比 <strong>50.1%</strong>（1 L20Z ≈ 2.00 PPU）</td>
+        </tr>
+        <tr>
+          <td>单卡训练步时 / 吞吐（4,096 细胞/步）</td>
+          <td class="num"><strong>6.3753 s</strong>（642 细胞/秒）</td>
+          <td class="num"><strong>3.2062 s</strong>（1,278 细胞/秒）</td>
+          <td>单卡速度比 <strong>50.3%</strong>（1 L20Z ≈ 1.99 PPU）</td>
+        </tr>
+        <tr>
+          <td>8 卡训练有效算力（相对 8192³ 实测峰）</td>
+          <td class="num"><strong>207.3 TF</strong>（<strong class="pos">60.5%</strong>）</td>
+          <td class="num"><strong>413.8 TF</strong>（58.4%）</td>
+          <td>PPU 对自身实测算力峰值的利用率高出 L20Z <strong>+2.2 个百分点</strong></td>
+        </tr>
+        <tr>
+          <td>8 卡训练期卡均功耗 / 板卡上限</td>
+          <td class="num">807.7 W / 850 W</td>
+          <td class="num">692.1 W / 700 W</td>
+          <td>每焦耳细胞吞吐：PPU 0.79 vs L20Z 1.83（L20Z 高 2.33×）</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>3.2 单卡 13 层各类算子耗时拆解</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>算子类别（单卡 13 层前反向）</th>
+          <th class="num">PPU round0</th>
+          <th class="num">PPU round3 累计</th>
+          <th class="num">L20Z cuda_ref</th>
+          <th class="num">round3 / L20Z</th>
+          <th>差距来源说明</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>线性层矩阵乘（含权重梯度归约）</td><td class="num">312.06 ms</td><td class="num">265.58 ms</td><td class="num">115.10 ms</td><td class="num"><strong>2.31×</strong></td><td>受短累加维 K=640 及底层矩阵库吞吐上限影响</td></tr><tr><td>SwiGLU 激活门控</td><td class="num">67.22 ms</td><td class="num">75.17 ms</td><td class="num">25.80 ms</td><td class="num"><strong>2.91×</strong></td><td>PPU round3 已与矩阵乘双流并行执行，实际重叠省下 50.6 ms</td></tr><tr><td>FlashAttention（长轴 585 + 短轴 128）</td><td class="num">72.17 ms</td><td class="num">66.36 ms</td><td class="num">30.91 ms</td><td class="num"><strong>2.15×</strong></td><td>PPU 采用 FA3 前向 + FA2 反向/短轴；L20Z 为 Hopper FA3/FA2</td></tr><tr><td>归一化与位置编码（RMSNorm / RoPE）</td><td class="num">27.97 ms</td><td class="num">24.70 ms</td><td class="num">19.24 ms</td><td class="num"><strong>1.28×</strong></td><td>差距仅 1.28×，直接受益于 PPU 显存带宽达到 L20Z 的 80.3%</td></tr><tr><td>其余小算子</td><td class="num">0.52 ms</td><td class="num">0.81 ms</td><td class="num">0.50 ms</td><td class="num"><strong>1.63×</strong></td><td>原生合并 W12 与主梯度原地累加后不足 1 ms，影响可忽略</td></tr>
+        <tr class="row-hi">
+          <td><strong>单微批实际墙钟耗时</strong></td>
+          <td class="num">479.00 ms</td>
+          <td class="num"><strong>381.56 ms</strong></td>
+          <td class="num"><strong>193.48 ms</strong></td>
+          <td class="num"><strong>1.97×</strong></td>
+          <td>PPU 双流重叠省下 50.6 ms（432.6 → 381.6 ms）</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>3.3 面向 PPU SDK 与后续迭代的重点建议</h3>
+  <ul>
+    <li><strong>SDK 侧最值得直接内置的 3 项改进</strong>：① 在 <code>acblasLt</code> 启发式调度中为大 <code>K</code>（<code>K ≫ M, N</code>）瘦长 FP32 累加矩阵乘自动启用 split-K 归约，并改善非转置/大行数窄矩阵调度（可让用户代码省去约 <code>809 ms/步</code> 手工封装）；② 优化镜像预装 <code>transformer-engine</code> 的 SwiGLU 向量化访存至 128-bit 满宽（可省去约 <code>568 ms/步</code> 手写核）；③ 进一步优化 PPU 版 FA3 在反向与短序列（<code>S=128</code>）上的性能，统一前后向最优后端（可再省 <code>94 ms/步</code>）。</li>
+    <li><strong>纯 BF16 已贴近物理墙，下一阶段单卡提速看 FP8</strong>：当前 <code>round3</code> 在严格纯 BF16 下已跑出 60.5% 的实测峰值利用率（单卡达 61.3%）；若需单卡进一步提速，可在 <code>ppu_core/profiles.py</code> 与 <code>ppu_core/ops/</code> 上新增 <code>fp8</code> profile，利用 ZW-M890L 原生 FP8 算力并配套完成收敛与精度验收。</li>
+  </ul>
+</section>
+
+<section id="sec-multinode">
+  <h2>4. 多节点扩展参考数据（1→6 节点，8→48 卡）</h2>
+  <div class="callout-note">
+    <strong>数据来源说明：</strong>本仓库本次现跑聚焦单机环境（单卡与单机 8 卡），未重新提交多节点集群作业。以下 1→6 节点（8→48 卡）扩展数据取自<strong>同构 123.5M 双轴模型（相同 <code>round3</code> 纯 BF16 算子与显存常驻输入）的独立多节点 RDMA 集群基准测试</strong>，随仓保存于 <a href="evidence/multinode_scaling_reference.json"><code>evidence/multinode_scaling_reference.json</code></a>，供评估多机互连效率参考；本仓 <code>train.py</code> 已原生支持 <code>torchrun</code> 多机启动，可直接复用。
+  </div>
+
+  <svg viewBox="0 0 900 315" width="100%" role="img" aria-label="独立多节点基准测试 1到6节点扩展吞吐与耗时增量拆解" style="display:block;max-width:900px;margin:12px 0">
+  <rect x="0" y="0" width="900" height="315" fill="#fbfcf9" rx="6" stroke="#d4ddd6"/>
+  <text x="16" y="27" font-size="13.5" font-weight="700" fill="#182521">A. 1→6 节点总吞吐与并行效率（外部集群参考）</text>
+  <text x="480" y="27" font-size="13.5" font-weight="700" fill="#182521">B. 相对单节点，每微批多出耗时的三项来源</text>
+  <line x1="56" y1="254.0" x2="441" y2="254.0" stroke="#e3eae5" stroke-width="1"/><text x="50" y="258.0" text-anchor="end" font-size="10.5" fill="#54655d">0k</text><line x1="56" y1="195.2" x2="441" y2="195.2" stroke="#e3eae5" stroke-width="1"/><text x="50" y="199.2" text-anchor="end" font-size="10.5" fill="#54655d">10k</text><line x1="56" y1="136.4" x2="441" y2="136.4" stroke="#e3eae5" stroke-width="1"/><text x="50" y="140.4" text-anchor="end" font-size="10.5" fill="#54655d">20k</text><line x1="56" y1="77.5" x2="441" y2="77.5" stroke="#e3eae5" stroke-width="1"/><text x="50" y="81.5" text-anchor="end" font-size="10.5" fill="#54655d">30k</text><rect x="70.1" y="223.8" width="36" height="30.2" fill="#14634e" rx="3"/><text x="88.1" y="217.8" text-anchor="middle" font-size="10.5" font-weight="700" fill="#14634e">100.00%</text><text x="88.1" y="270" text-anchor="middle" font-size="11" font-weight="600" fill="#182521">N=1</text><text x="88.1" y="284" text-anchor="middle" font-size="10" fill="#54655d">8卡</text><rect x="134.2" y="193.7" width="36" height="60.3" fill="#14634e" rx="3"/><text x="152.2" y="187.7" text-anchor="middle" font-size="10.5" font-weight="700" fill="#14634e">99.65%</text><text x="152.2" y="270" text-anchor="middle" font-size="11" font-weight="600" fill="#182521">N=2</text><text x="152.2" y="284" text-anchor="middle" font-size="10" fill="#54655d">16卡</text><rect x="198.4" y="163.8" width="36" height="90.2" fill="#14634e" rx="3"/><text x="216.4" y="157.8" text-anchor="middle" font-size="10.5" font-weight="700" fill="#14634e">99.40%</text><text x="216.4" y="270" text-anchor="middle" font-size="11" font-weight="600" fill="#182521">N=3</text><text x="216.4" y="284" text-anchor="middle" font-size="10" fill="#54655d">24卡</text><rect x="262.6" y="134.0" width="36" height="120.0" fill="#14634e" rx="3"/><text x="280.6" y="128.0" text-anchor="middle" font-size="10.5" font-weight="700" fill="#14634e">99.20%</text><text x="280.6" y="270" text-anchor="middle" font-size="11" font-weight="600" fill="#182521">N=4</text><text x="280.6" y="284" text-anchor="middle" font-size="10" fill="#54655d">32卡</text><rect x="326.8" y="104.5" width="36" height="149.5" fill="#14634e" rx="3"/><text x="344.8" y="98.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#14634e">98.87%</text><text x="344.8" y="270" text-anchor="middle" font-size="11" font-weight="600" fill="#182521">N=5</text><text x="344.8" y="284" text-anchor="middle" font-size="10" fill="#54655d">40卡</text><rect x="390.9" y="75.0" width="36" height="179.0" fill="#14634e" rx="3"/><text x="408.9" y="69.0" text-anchor="middle" font-size="10.5" font-weight="700" fill="#14634e">98.69%</text><text x="408.9" y="270" text-anchor="middle" font-size="11" font-weight="600" fill="#182521">N=6</text><text x="408.9" y="284" text-anchor="middle" font-size="10" fill="#54655d">48卡</text><polyline points="88.1,223.8 152.2,193.5 216.4,163.3 280.6,133.1 344.8,102.8 408.9,72.6" fill="none" stroke="#c77d28" stroke-width="2" stroke-dasharray="5,3"/><line x1="56" y1="254" x2="441" y2="254" stroke="#8a9c93" stroke-width="1.2"/>
+  <line x1="60" y1="298" x2="80" y2="298" stroke="#c77d28" stroke-width="2" stroke-dasharray="5,3"/>
+  <text x="86" y="302" font-size="10.8" fill="#54655d">理想线性扩展（6 节点 = 30,838 细胞/秒）</text>
+  <text x="533" y="73" text-anchor="end" font-size="11.5" font-weight="600" fill="#182521">N=2 A=8</text><rect x="545.0" y="60" width="6.5" height="18" fill="#c25645" rx="1.5"/><rect x="551.5" y="60" width="14.9" height="18" fill="#d48c2e" rx="1.5"/><rect x="566.4" y="60" width="27.5" height="18" fill="#2d7fa3" rx="1.5"/><rect x="593.9" y="60" width="0.8" height="18" fill="#8a9c93" rx="1.5"/><text x="600.7" y="73" font-size="11" font-weight="700" fill="#182521">+1.42 ms</text><text x="533" y="105" text-anchor="end" font-size="11.5" font-weight="600" fill="#182521">N=3 A=5</text><rect x="545.0" y="92" width="21.7" height="18" fill="#c25645" rx="1.5"/><rect x="566.7" y="92" width="32.4" height="18" fill="#d48c2e" rx="1.5"/><rect x="599.1" y="92" width="29.5" height="18" fill="#2d7fa3" rx="1.5"/><rect x="628.6" y="92" width="1.3" height="18" fill="#8a9c93" rx="1.5"/><text x="635.9" y="105" font-size="11" font-weight="700" fill="#182521">+2.42 ms</text><text x="533" y="137" text-anchor="end" font-size="11.5" font-weight="600" fill="#182521">N=4 A=4</text><rect x="545.0" y="124" width="28.1" height="18" fill="#c25645" rx="1.5"/><rect x="573.1" y="124" width="43.6" height="18" fill="#d48c2e" rx="1.5"/><rect x="616.7" y="124" width="35.9" height="18" fill="#2d7fa3" rx="1.5"/><rect x="652.5" y="124" width="5.9" height="18" fill="#8a9c93" rx="1.5"/><text x="664.5" y="137" font-size="11" font-weight="700" fill="#182521">+3.23 ms</text><text x="533" y="169" text-anchor="end" font-size="11.5" font-weight="600" fill="#182521">N=5 A=3</text><rect x="545.0" y="156" width="54.2" height="18" fill="#c25645" rx="1.5"/><rect x="599.2" y="156" width="61.4" height="18" fill="#d48c2e" rx="1.5"/><rect x="660.7" y="156" width="41.8" height="18" fill="#2d7fa3" rx="1.5"/><rect x="702.5" y="156" width="2.2" height="18" fill="#8a9c93" rx="1.5"/><text x="710.7" y="169" font-size="11" font-weight="700" fill="#182521">+4.55 ms</text><text x="533" y="201" text-anchor="end" font-size="11.5" font-weight="600" fill="#182521">N=6 A=3</text><rect x="545.0" y="188" width="70.3" height="18" fill="#c25645" rx="1.5"/><rect x="615.3" y="188" width="62.3" height="18" fill="#d48c2e" rx="1.5"/><rect x="677.6" y="188" width="48.9" height="18" fill="#2d7fa3" rx="1.5"/><rect x="726.5" y="188" width="4.5" height="18" fill="#8a9c93" rx="1.5"/><text x="737.0" y="201" font-size="11" font-weight="700" fill="#182521">+5.30 ms</text><text x="533" y="233" text-anchor="end" font-size="11.5" font-weight="600" fill="#182521">N=6 A=2</text><rect x="545.0" y="220" width="78.6" height="18" fill="#c25645" rx="1.5"/><rect x="623.6" y="220" width="99.4" height="18" fill="#d48c2e" rx="1.5"/><rect x="723.0" y="220" width="66.3" height="18" fill="#2d7fa3" rx="1.5"/><rect x="789.3" y="220" width="3.5" height="18" fill="#8a9c93" rx="1.5"/><text x="798.8" y="233" font-size="11" font-weight="700" fill="#182521">+7.06 ms</text><line x1="545" y1="54" x2="545" y2="250" stroke="#8a9c93" stroke-width="1.2"/><rect x="490" y="259" width="10" height="10" fill="#c25645" rx="2"/><text x="504" y="268" font-size="10.8" fill="#23332d">跨机通信等待</text><rect x="622" y="259" width="10" height="10" fill="#d48c2e" rx="2"/><text x="636" y="268" font-size="10.8" fill="#23332d">参数更新更频繁</text><rect x="754" y="259" width="10" height="10" fill="#2d7fa3" rx="2"/><text x="768" y="268" font-size="10.8" fill="#23332d">多卡中慢卡拖累</text>
+</svg>
+  <p class="figcap">图 4：外部独立多节点集群基准参考。6 节点（48 卡）总吞吐达 <code>30,433 细胞/秒</code>（强扩展并行效率 <code>98.69%</code>），且每微批仅多出 <code>+5.30 ms</code>（其中跨机通信等待仅占 <code>37.8%</code>）。</p>
+
+  <h3>4.1 强扩展参考（1→6 节点，含 6 节点 A=2 对照）</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>集群规模</th>
+          <th class="num">梯度累积 A</th>
+          <th class="num">单步总细胞数</th>
+          <th class="num">实测步时 ↓</th>
+          <th class="num">等效 32k ↓</th>
+          <th class="num">总吞吐 (细胞/s) ↑</th>
+          <th class="num">提速倍数 ↑</th>
+          <th class="num">并行效率 ↑</th>
+          <th class="num">单卡 / 集群 TF ↑</th>
+          <th class="num">MFU（383）</th>
+          <th>多出耗时的三项来源</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>1 节点（8 卡）</strong><br><span class="subcell">单机基准</span></td><td class="num">A=16</td><td class="num">32,768</td><td class="num">6.3755 s</td><td class="num"><strong>6.3755 s</strong></td><td class="num"><strong>5,139.7</strong></td><td class="num">1.000×</td><td class="num pos">100.00%</td><td class="num">209.90 / 1,679</td><td class="num">54.81%</td><td>基准</td></tr><tr><td><strong>2 节点（16 卡）</strong><br><span class="subcell">强扩展</span></td><td class="num">A=8</td><td class="num">32,768</td><td class="num">3.1990 s</td><td class="num"><strong>3.1990 s</strong></td><td class="num"><strong>10,243.0</strong></td><td class="num">1.993×</td><td class="num pos">99.65%</td><td class="num">209.16 / 3,347</td><td class="num">54.61%</td><td>跨机通信 13.1%｜参数更新频次 30.0%｜慢卡拖累 55.4%</td></tr><tr><td><strong>3 节点（24 卡）</strong><br><span class="subcell">强扩展</span></td><td class="num">A=5</td><td class="num">30,720</td><td class="num">2.0044 s</td><td class="num"><strong>2.1381 s</strong></td><td class="num"><strong>15,326.1</strong></td><td class="num">2.982×</td><td class="num pos">99.40%</td><td class="num">208.64 / 5,007</td><td class="num">54.47%</td><td>跨机通信 25.6%｜参数更新频次 38.1%｜慢卡拖累 34.7%</td></tr><tr><td><strong>4 节点（32 卡）</strong><br><span class="subcell">强/弱扩展重合</span></td><td class="num">A=4</td><td class="num">32,768</td><td class="num">1.6068 s</td><td class="num"><strong>1.6068 s</strong></td><td class="num"><strong>20,393.4</strong></td><td class="num">3.968×</td><td class="num pos">99.20%</td><td class="num">208.21 / 6,663</td><td class="num">54.36%</td><td>跨机通信 24.7%｜参数更新频次 38.4%｜慢卡拖累 31.6%</td></tr><tr><td><strong>5 节点（40 卡）</strong><br><span class="subcell">强扩展</span></td><td class="num">A=3</td><td class="num">30,720</td><td class="num">1.2090 s</td><td class="num"><strong>1.2896 s</strong></td><td class="num"><strong>25,408.5</strong></td><td class="num">4.944×</td><td class="num pos">98.87%</td><td class="num">207.53 / 8,301</td><td class="num">54.19%</td><td>跨机通信 34.0%｜参数更新频次 38.5%｜慢卡拖累 26.2%</td></tr><tr><td><strong>6 节点（48 卡）</strong><br><span class="subcell">强扩展</span></td><td class="num">A=3</td><td class="num">36,864</td><td class="num">1.2113 s</td><td class="num"><strong>1.0767 s</strong></td><td class="num"><strong>30,433.4</strong></td><td class="num">5.921×</td><td class="num pos">98.69%</td><td class="num">207.15 / 9,943</td><td class="num">54.09%</td><td>跨机通信 37.8%｜参数更新频次 33.5%｜慢卡拖累 26.3%</td></tr><tr><td><strong>6 节点（48 卡）</strong><br><span class="subcell">6 机对照（A=2）</span></td><td class="num">A=2</td><td class="num">24,576</td><td class="num">0.8111 s</td><td class="num"><strong>1.0814 s</strong></td><td class="num"><strong>30,301.4</strong></td><td class="num">5.896×</td><td class="num pos">98.26%</td><td class="num">206.25 / 9,900</td><td class="num">53.85%</td><td>跨机通信 31.7%｜参数更新频次 40.1%｜慢卡拖累 26.7%</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>4.2 弱扩展与裸 PCCL/RDMA 通信实测参考</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>集群规模</th>
+          <th class="num">弱扩展 A=1 步时（效率 ↑）</th>
+          <th class="num">弱扩展 A=4 步时（效率 ↑）</th>
+          <th class="num">无通信全卡耗时极差</th>
+          <th class="num">64 MiB 分桶同步</th>
+          <th class="num">471.3 MiB 全梯度同步</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>N=1（8 卡）</strong></td><td class="num">407.57 ms（<strong>100.00%</strong>）</td><td class="num">1601.05 ms（<strong class="pos">100.00%</strong>）</td><td class="num">4.09 ms（1.04%）</td><td class="num">0.41 ms / 222.6 GB/s</td><td class="num"><strong>2.64 ms</strong> / <strong>312.0 GB/s</strong></td></tr><tr><td><strong>N=2（16 卡）</strong></td><td class="num">408.69 ms（<strong>99.73%</strong>）</td><td class="num">1604.23 ms（<strong class="pos">99.80%</strong>）</td><td class="num">3.80 ms（0.96%）</td><td class="num">0.45 ms / 267.1 GB/s</td><td class="num"><strong>2.80 ms</strong> / <strong>325.9 GB/s</strong></td></tr><tr><td><strong>N=3（24 卡）</strong></td><td class="num">409.69 ms（<strong>99.48%</strong>）</td><td class="num">1606.12 ms（<strong class="pos">99.68%</strong>）</td><td class="num">5.16 ms（1.31%）</td><td class="num">0.53 ms / 244.3 GB/s</td><td class="num"><strong>2.88 ms</strong> / <strong>325.9 GB/s</strong></td></tr><tr><td><strong>N=4（32 卡）</strong></td><td class="num">410.01 ms（<strong>99.41%</strong>）</td><td class="num">1606.79 ms（<strong class="pos">99.64%</strong>）</td><td class="num">5.40 ms（1.37%）</td><td class="num">0.58 ms / 173.3 GB/s</td><td class="num"><strong>2.91 ms</strong> / <strong>317.2 GB/s</strong></td></tr><tr><td><strong>N=5（40 卡）</strong></td><td class="num">411.34 ms（<strong>99.08%</strong>）</td><td class="num">1607.94 ms（<strong class="pos">99.57%</strong>）</td><td class="num">5.53 ms（1.41%）</td><td class="num">0.74 ms / 155.3 GB/s</td><td class="num"><strong>2.98 ms</strong> / <strong>302.1 GB/s</strong></td></tr><tr><td><strong>N=6（48 卡）</strong></td><td class="num">412.05 ms（<strong>98.91%</strong>）</td><td class="num">1609.15 ms（<strong class="pos">99.50%</strong>）</td><td class="num">5.61 ms（1.43%）</td><td class="num">0.81 ms / 159.5 GB/s</td><td class="num"><strong>3.00 ms</strong> / <strong>303.6 GB/s</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="figcap">要点：在 RDMA 互连下，471.3 MiB 全模型梯度 AllReduce 从 1 节点 <code>2.64 ms</code>（<code>312.0 GB/s</code>）微增至 6 节点 <code>3.00 ms</code>（<code>303.6 GB/s</code>），扩到 6 台机器仅多花 <code>0.36 ms</code>；弱扩展效率保持在 <strong>98.91%–99.50%</strong>。当节点增多导致梯度累积步数降到 <code>A=2</code> 时，步末优化器与 EMA 更新频次提高反而超过跨机通信成为头号增量（<code>40.1%</code>），因此多机训练建议保持 <code>A ≥ 3</code>。</p>
+</section>
+
+<section id="sec-repro">
+  <h2>5. 软件依赖、复现命令与原始证据索引</h2>
+
+  <h3>5.1 实测软件栈与依赖版本</h3>
+  <p>下表汇总本次 PPU 与 NVIDIA L20Z 实测所使用的完整软件环境（直接读取自随仓 <code>evidence/*.json</code>）。第三方复现时，先安装目标加速卡厂商配套的 PyTorch 与系统算子包，再运行 <code>python3 -m pip install -r requirements.txt</code> 安装基础科学计算依赖即可：</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>组件 / 依赖包</th>
+          <th>ZW-M890L PPU 实测版本</th>
+          <th>NVIDIA L20Z 对照版本</th>
+          <th>作用与说明</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Python</strong></td><td><code>3.12.3</code></td><td><code>3.12.14</code></td><td>两平台均基于 Python 3.12</td></tr><tr><td><strong>PyTorch</strong></td><td><code>2.13.0</code></td><td><code>2.7.1+cu126</code></td><td>需使用对应加速卡厂商或官方匹配版本</td></tr><tr><td><strong>CUDA / 底层运行库</strong></td><td><code>CUDA 兼容接口 13.0（PPU SDK / acblasLt）</code></td><td><code>CUDA 12.6（cuBLASLt）</code></td><td>原生扩展通过 nvcc 编译（PPU sm_89 / L20Z sm_90）</td></tr><tr><td><strong>Triton</strong></td><td><code>3.7.0+v0.1.0.ppu2.2.0</code></td><td><code>3.3.1</code></td><td>用于融合 RMSNorm、RoPE、dW 归约写出与查表/sigmoid 门控</td></tr><tr><td><strong>Transformer Engine</strong></td><td><code>2.18.0+v0.2.0.ppu2.2.0</code></td><td><code>2.5.0</code></td><td>PPU 仅 round0 使用；round1–round3 不依赖 TE；L20Z 用于 SwiGLU 与 cuBLASLt GEMM</td></tr><tr><td><strong>FlashAttention-3</strong></td><td><code>系统预装 2.8.2+v0.2.0.ppu2.2.0（round0/1）<br>升级包 3.0.0+v1.0.0.ppu2.2.1（round2/3）</code></td><td><code>xFormers 内置 2.8.0.post2-3-g3ba6f82</code></td><td>PPU round2/3 通过 --fa-wheel-dir 隔离加载升级包</td></tr><tr><td><strong>FlashAttention-2</strong></td><td><code>升级包 2.8.2+v1.0.0.ppu2.2.1（round2/3 长轴反向与短轴）</code></td><td><code>2.7.4.post1</code></td><td>L20Z 用于 N=128 短轴前向</td></tr><tr><td><strong>xFormers</strong></td><td><code>0.0.30+v0.2.0.ppu2.2.0</code></td><td><code>0.0.31</code></td><td>仅 L20Z cuda_ref 使用其 Hopper FA3 接口</td></tr><tr><td><strong>NumPy / SciPy</strong></td><td><code>2.2.6 / 1.17.1</code></td><td><code>2.2.6 / 1.17.1</code></td><td>随仓 requirements.txt 固定版本，用于合成数据与 portable 验收</td></tr><tr><td><strong>设备遥测工具</strong></td><td><code>ppu-smi（dmon -s pc -c 1）</code></td><td><code>nvidia-smi（--query-gpu）</code></td><td>benchmarks/run_profiles.py 与 bench_roofline.py 自动识别调用</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout-note">
+    <strong>升级版 FlashAttention 目录约定（<code>--fa-wheel-dir</code> / <code>SC_FA_WHEEL_DIR</code>）：</strong>PPU 上 <code>round0</code> 与 <code>round1</code> 使用镜像预装的旧版 FA3，而 <code>round2</code>、<code>round3</code> 与 18 项算子对照需隔离加载升级版 FA3/FA2。准备一个目录，内部放 <code>fa2/</code> 与 <code>fa3/</code> 两个子目录（各自放单个 <code>.whl</code> 文件或已解压的包目录），通过 <code>--fa-wheel-dir</code> 或环境变量 <code>SC_FA_WHEEL_DIR</code> 传入，程序会在进程内安全解包并校验加载路径，不污染系统 Python 环境。
+  </div>
+
+  <h3>5.2 本仓端到端复现命令</h3>
+  <p>在目标服务器克隆本仓库并完成依赖安装后，以下命令即可逐项复现本报告中的所有单机与算子实测结果（全部数据均使用随仓 <code>data/dummy.npz</code>，无需任何外部私有数据集）：</p>
+<pre><code># 0. 安装基础依赖、运行单元测试并编译原生 CUDA 扩展（PPU 自动选 sm_89，NVIDIA 自动检测算力架构）
+python3 -m pip install -r requirements.txt
+python3 -m unittest discover -s tests -v
+python3 -m ppu_core.ops.build_ext all
+
+# 1. 固定输入数值对齐校验（将任意融合配置与 portable 参考逐层核对，并验证 16 微批原地主梯度累加）
+python3 verify.py --device cuda:0 --precision bf16 --opt-profile round0
+python3 verify.py --device cuda:0 --precision bf16 --opt-profile round1
+python3 verify.py --device cuda:0 --precision bf16 --opt-profile round3 --fa-wheel-dir /path/to/vendor_fa_wheels
+
+# 2. 复现多轮训练测速（8 卡 32,768 细胞/步；--nproc 1 可跑单卡 4,096 细胞/步）
+python3 benchmarks/run_profiles.py --profiles round0 round1 round1_sigmoid round2 round3   --nproc 8 --micro-groups 2 --accum 16 --steps 16 --timing-warmup 4 --resident-batches 16   --fa-wheel-dir /path/to/vendor_fa_wheels --telemetry --output runs/ppu_8card.json
+
+# 3. 复现 18 项仅 PPU 专属算子前后耗时与总计省时
+python3 benchmarks/bench_ppu_specific_ops.py --gpu 0   --fa-wheel-dir /path/to/vendor_fa_wheels --output runs/ppu_specific_ops.json
+
+# 4. 复现单卡 13 层核函数构成（含双流并行重叠统计）与 8 卡硬件峰值压测
+python3 benchmarks/bench_13layer.py --gpu 0 --opt-profile round0 --output runs/ppu_13layer_round0.json
+python3 benchmarks/bench_13layer.py --gpu 0 --opt-profile round3   --fa-wheel-dir /path/to/vendor_fa_wheels --output runs/ppu_13layer_round3.json
+python3 benchmarks/bench_roofline.py --gpus 8 --output runs/ppu_roofline.json
+
+# 5. 在 NVIDIA L20Z 等 CUDA 平台上运行同口径对照
+python3 benchmarks/run_profiles.py --profiles cuda_ref --nproc 8 --micro-groups 2 --accum 16   --steps 20 --timing-warmup 5 --resident-batches 16 --telemetry --output runs/l20z_8card.json
+python3 benchmarks/bench_13layer.py --gpu 0 --opt-profile cuda_ref --output runs/l20z_13layer.json
+python3 benchmarks/bench_roofline.py --gpus 8 --output runs/l20z_roofline.json</code></pre>
+
+  <h3>5.3 随仓原始证据 JSON 与脚本索引</h3>
+  <ul>
+    <li><strong>PPU 多轮 8 卡 / 单卡训练与校验回执</strong>：<a href="evidence/ppu_training_profiles.json"><code>evidence/ppu_training_profiles.json</code></a></li>
+    <li><strong>NVIDIA L20Z 8 卡 / 单卡同仓对照与校验回执</strong>：<a href="evidence/l20z_training_reference.json"><code>evidence/l20z_training_reference.json</code></a></li>
+    <li><strong>18 项仅 PPU 专属算子 A1–B–A2 交替配对实测回执</strong>：<a href="evidence/ppu_specific_ops.json"><code>evidence/ppu_specific_ops.json</code></a></li>
+    <li><strong>单卡 13 层前反向核函数拆解回执（PPU round0 / round3 与 L20Z）</strong>：<a href="evidence/layer13_breakdown.json"><code>evidence/layer13_breakdown.json</code></a></li>
+    <li><strong>8 卡硬件峰值与显存带宽压测回执</strong>：<a href="evidence/ppu_roofline.json"><code>evidence/ppu_roofline.json</code></a>、<a href="evidence/l20z_roofline.json"><code>evidence/l20z_roofline.json</code></a></li>
+    <li><strong>独立多节点扩展参考数据（1→6 节点，外部集群基准）</strong>：<a href="evidence/multinode_scaling_reference.json"><code>evidence/multinode_scaling_reference.json</code></a></li>
+    <li><strong>报告文本版与构建脚本</strong>：<a href="README.md"><code>README.md</code></a>、<a href="build_report.py"><code>build_report.py</code></a></li>
+  </ul>
+</section>
+
+<footer>
+  零外部依赖离线 HTML 报告，所有指标均直接读取自本目录 <code>evidence/*.json</code>，可运行 <code>python3 reports/build_report.py</code> 原样重建。
+</footer>
+</main>
+</body>
+</html>

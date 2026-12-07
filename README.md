@@ -1,88 +1,174 @@
 # sc_cluster_test2
 
-在目标加速卡上检验单细胞计数模型的训练、推理与评测。默认入口直接读取仓库里的合成数据，使用 **18,533 个基因、每组 128 个细胞、123,543,040 个可训练参数**。测试通过缩短训练和采样步数控制用时。安装依赖后整个流程可离线运行。
+在目标加速卡（如 `ZW-M890L` PPU 或 `NVIDIA L20Z`）上完整复现 **123.5M 双轴单细胞计数模型** 的功能验收、多轮纯 BF16 性能优化与硬件算力摸底。全部测试直接使用随仓轻量合成数据（`data/dummy.npz`，**18,533 个基因、每组 128 个细胞、123,543,040 个可训练参数**），零外部私有数据依赖，按本说明配置好对应平台的依赖包并编译本仓原生 CUDA 扩展后即可离线逐项复现。
 
-## 环境与入口
+> **完整性能与优化报告**：[reports/report.html](reports/report.html)（离线交互图表版） · [reports/README.md](reports/README.md)（Markdown 摘要版）
 
-参考环境为 Linux、Python 3.12、PyTorch 2.7.1、NumPy 2.2.6、SciPy 1.17.1。在 PPU 服务器上先使用厂商配套的驱动、PyTorch 和设备／通信插件，再安装数值依赖。CPU 环境可另用 `requirements-cpu.txt`；CPU 路径同样执行完整模型，需要足够的内存和运行时间。离线安装可向 pip 传入 `--no-index --find-links /path/to/wheels`。
+---
+
+## 仓库结构
+
+```text
+sc_cluster_test2/
+├── train.py                  # 统一训练与测速入口（支持 --opt-profile 切换全部优化配置与单机/多机 torchrun）
+├── verify.py                 # 固定输入数值校验（兼容 portable 验收、各融合配置逐层梯度与 16 微批主梯度累加对齐）
+├── infer.py / evaluate.py    # 反向采样推理与指标评测（自动兼容 portable 与合并 W12 两种 checkpoint）
+├── check_run.py / smoke.sh   # 端到端功能验收脚本（默认执行 portable 验收）
+├── model_config.py           # 固定 123,543,040 参数模型规格与逐层精确 FLOPs 口径
+├── fixture.py / data/        # 匿名整数基因轴轻量合成数据生成器与随仓 data/dummy.npz
+├── ppu_core/                 # 模型核心、声明式优化配置（profiles.py）与模块化算子包（ops/）
+│   └── ops/csrc/             # 原生 CUDA 核源码（gate.cu、noise.cu，由 build_ext.py 按目标架构编译）
+├── benchmarks/               # 独立基准套件（多配置训练、18 项 PPU 专属算子、13 层剖析、8 卡硬件峰值）
+├── reports/                  # 独立自洽的离线 HTML/Markdown 报告与实测 JSON 证据归档
+└── tests/                    # CPU 单元测试（模型结构、DDP 原地主梯度累加、算子合同、基准脚本与脱敏扫描）
+```
+
+---
+
+## 环境准备与依赖包清单
+
+### 1. 实测软件栈版本
+
+请先准备目标加速卡厂商配套的 PyTorch 镜像/环境，再运行 `python3 -m pip install -r requirements.txt` 安装固定版本的 `numpy` 与 `scipy`（纯 CPU 测试可使用 `requirements-cpu.txt`）。下表为本仓库在双平台上完整跑通的实测环境版本：
+
+| 组件 / 依赖包 | ZW-M890L PPU 实测环境 | NVIDIA L20Z 对照环境 | 说明 |
+|---|---|---|---|
+| Python | `3.12.3` | `3.12.14` | 需要 Python `≥ 3.10`（实测均为 `3.12`） |
+| PyTorch | `2.13.0` | `2.7.1+cu126` | 需使用对应加速卡配套版本 |
+| CUDA / 编译器 | CUDA 兼容接口 `13.0`（PPU SDK `nvcc`，`-arch=sm_89`） | `CUDA 12.6`（`nvcc`，`-arch=sm_90`） | 编译 `csrc/gate.cu`、`csrc/noise.cu` 需 `nvcc` 在 `PATH` 或通过 `CUDA_HOME` 指定 |
+| Triton | `3.7.0+v0.1.0.ppu2.2.0` | `3.3.1` | 所有融合配置均需 Triton（RMSNorm、RoPE、`dW` 写出、门控） |
+| Transformer Engine | `2.18.0+v0.2.0.ppu2.2.0` | `2.5.0` | PPU 仅 `round0` 使用；`round1`–`round3` 不依赖 TE；L20Z `cuda_ref` 用于 SwiGLU 与 cuBLASLt `dW` |
+| FlashAttention-3 | 系统 `2.8.2+v0.2.0.ppu2.2.0`；升级包 `3.0.0+v1.0.0.ppu2.2.1` | xFormers 内置 `2.8.0.post2-3-g3ba6f82` | PPU `round0/1` 用系统预装 FA3；`round2/3` 通过 `--fa-wheel-dir` 加载升级包 |
+| FlashAttention-2 | 升级包 `2.8.2+v1.0.0.ppu2.2.1` | `2.7.4.post1` | PPU `round2/3` 用于长轴反向与短轴；L20Z 用于短轴前向 |
+| xFormers | 不需要（镜像自带 `0.0.30` 未使用） | `0.0.31` | 仅 L20Z `cuda_ref` 使用其 Hopper FA3 接口 |
+| NumPy / SciPy | `2.2.6` / `1.17.1` | `2.2.6` / `1.17.1` | 由 `requirements.txt` 固定安装 |
+| 硬件遥测 CLI | `ppu-smi`（默认检查 `PATH` 与 `/usr/local/PPU_SDK/ppu-smi/bin/ppu-smi`） | `nvidia-smi` | 开启 `--telemetry` 或运行 `bench_roofline.py` 时必需 |
+
+### 2. 各配置（`--opt-profile`）的精确依赖矩阵
+
+| `--opt-profile` | Triton | TE | FA3 | FA2 | `xformers` | 本仓原生扩展（`build_ext`） | `--fa-wheel-dir` |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| `portable` | — | — | — | — | — | — | 不需要 |
+| `round0` | 必需 | 必需 | 系统 FA3 | — | — | — | 不需要 |
+| `round1` / `round1_sigmoid` | 必需 | — | 系统 FA3 | — | — | — | 不需要 |
+| `round2` / `round3` | 必需 | — | 升级 FA3 | 升级 FA2 | — | 必需（`gate.so` + `noise.so`） | `benchmarks/*.py` 需指定 |
+| `cuda_ref` | 必需 | 必需 | xFormers FA3 | 系统 FA2 | 必需 | 必需（`noise.so`） | 不需要 |
+
+> **升级版 FlashAttention 目录布局（`--fa-wheel-dir` / `SC_FA_WHEEL_DIR`）**：
+> PPU 仓库本身不打包闭源二进制 `.so`。复现 `round2`、`round3` 及 18 项算子对比时，请准备一个目录（例如 `/path/to/vendor_wheels`），内部放置 `fa2/` 与 `fa3/` 两个子目录：
+> ```text
+> /path/to/vendor_wheels/
+> ├── fa2/   # 放单个 flash_attn-*.whl 文件，或已解压的 flash_attn 包目录
+> └── fa3/   # 放单个 flash_attn_3-*.whl 文件，或已解压的 flash_attn_3 包目录
+> ```
+> 程序会在进程内按文件哈希加锁解包至临时目录并校验实际加载路径，确保 `round0`/`round1` 严格使用系统旧版 FA3、`round2`/`round3` 严格使用升级包，互不污染。直接调用 `train.py` / `verify.py` 时，如果目标容器系统环境中已直接安装好所需 FA3/FA2，也可省略 `--fa-wheel-dir`。
+
+### 3. 安装依赖、单测与原生扩展编译
 
 ```bash
 git clone https://github.com/opensour4/sc_cluster_test2.git
 cd sc_cluster_test2
-python -m pip install -r requirements.txt
+python3 -m pip install -r requirements.txt
+
+# 1. 运行 CPU 单元测试（核对模型结构、配置注册表、DDP 原地梯度与基准脚本契约）
+python3 -m unittest discover -s tests -v
+
+# 2. 编译本仓原生 CUDA 扩展（PPU 自动选 -arch=sm_89，NVIDIA 自动检测 SM 算力；可用 --arch / --nvcc 显式指定）
+python3 -m ppu_core.ops.build_ext all
 ```
 
-由厂商确认设备注册名，并设置 `PPU_DEVICE`。厂商提供 CUDA 兼容接口时可用 `cuda`，需要显式导入后端模块时再设置 `PLUGIN`。
+---
+
+## 优化配置矩阵（`--opt-profile`）
+
+全部 7 档配置集中定义在 [ppu_core/profiles.py](ppu_core/profiles.py)，共享完全一致的 `123,543,040` 可训练参数量。`portable` 保留拆分的 `gate_proj` / `up_proj` 权重结构以兼容原始验收；全部 6 档融合配置（`round0`–`round3`、`cuda_ref`）均采用无兼容包袱的原生合并 `W12 (5120×640)` 参数（共 83 个参数张量）与 FP32 主梯度原地累加，并在 `infer.py` / `verify.py` 边界自动与 `portable` 权重互通。训练测速遵循生产态异步推进，仅在稳态窗口起止处同步取均步时：
+
+| `--opt-profile` | 适用平台 | 核心算子与优化内容 | 8 卡实测步时（32,768 细胞） | 单卡有效算力 |
+|---|---|---|---:|---:|
+| `portable` | 任意设备 / CPU | 纯 PyTorch SDPA、RMSNorm、RoPE、SwiGLU 与 SciPy 加噪（兼容原始 `smoke.sh` 验收） | — | — |
+| `round0` | PPU | 纯 BF16 融合骨架基线（原生合并 `W12` + 原地主梯度累加，镜像预装 TE SwiGLU + 旧版 FA3，无 PPU 专属优化） | `8.2906 s` | `161.4 TF` |
+| `round1` | PPU | `dW` 长维分段（`w12/w3/qkv`）+ 权重转置缓存 + 65 组行分批 BMM + 融合 RMSNorm + 32 KiB 查表 SwiGLU（逐比特一致） | `7.2125 s` | `185.5 TF` |
+| `round1_sigmoid` | PPU | 同 `round1`，SwiGLU 改为 Triton 直接 sigmoid 计算 | `7.1339 s` | `187.6 TF` |
+| `round2` | PPU | 手写 8×BF16 原生 SwiGLU（`gate.cu`）+ MLP 双流并行 + 按轴选用新版 FA3/FA2 + 融合噪声（`noise.cu`）、dW 写出与精简查表/损失 | `6.4890 s` | `206.2 TF` |
+| `round3` | PPU | 补齐 `proj.dw` 16 段融合归约 + 精调双流分块与 RoPE 线程 + 批量 EMA + 异步设备侧裁剪 | **`6.4560 s`**（单卡 `6.3753 s`） | **`207.3 TF`**（单卡 `209.9 TF`） |
+| `cuda_ref` | NVIDIA CUDA | 同构纯 BF16 对照（标准 cuBLASLt、TE SwiGLU、Hopper FA3/FA2、融合噪声、精简查表/损失与批量 EMA） | **`3.2342 s`**（单卡 `3.2062 s`） | **`413.8 TF`**（单卡 `417.4 TF`） |
+
+---
+
+## 复现步骤
+
+### 1. 基础功能验收（保留原有 `smoke.sh` 流程）
+
+默认使用 `portable` 配置，依次执行训练、4 步反向采样推理、指标评测、产物核验与固定输入数值校验；整条命令退出 0 且最后输出 `"pass": true` 即通过验收（可通过环境变量 `PYTHON=python3`、`OPT_PROFILE=round3`、`SC_FA_WHEEL_DIR=...`、`NPROC=8`、`BACKEND=nccl` 覆盖）：
 
 ```bash
-# 单卡，默认 BF16，3 次更新，每卡每次处理 1 组，累积 16 个微批，随后做 4 步反向采样
-bash smoke.sh "${PPU_DEVICE:?请先设置厂商 PyTorch 的设备名}"
+# 单卡验收
+PYTHON=python3 bash smoke.sh cuda
 
-# 八卡，PPU_BACKEND 取厂商注册的集合通信后端；设备名填写类型，省略卡号
-NPROC=8 BACKEND="${PPU_BACKEND:?请设置通信后端}" bash smoke.sh "$PPU_DEVICE"
-
-# 在 NVIDIA 上复现完整 128 步推理案例
-NPROC=8 BACKEND=nccl TRAIN_STEPS=1 INFER_STEPS=128 bash smoke.sh cuda
+# 8 卡验收
+PYTHON=python3 NPROC=8 BACKEND=nccl bash smoke.sh cuda
 ```
 
-默认每卡 1 组，每组固定 128 个细胞。用 `MICRO_GROUPS=1` 或 `MICRO_GROUPS=2` 选择每个 rank 在同一次前向／反向中处理的组数。双组输入为 256 个细胞，两个组可有不同的目标，训练时逐微批检查真实张量行数和组 ID。单组默认累积 16 次，双组默认累积 8 次；两者每次更新均为每卡 16 组／2,048 个细胞。八卡为 128 组／16,384 个细胞，16 卡在同样设置下为 256 组／32,768 个细胞。`ACCUM` 可显式覆盖累积次数。
+### 2. 融合配置的固定输入数值对齐校验
 
-在单张 NVIDIA L20Z 上，可用容量为 79.19 GiB。常规 BF16 前向处理 2 组时实测显存不足，释放临时嵌入和改用可扩展分配器后仍在注意力阶段失败。其他设备可以用 `MICRO_GROUPS=2 bash smoke.sh "$PPU_DEVICE"` 测量自身容量；成功时日志应显示每个 rank 为 2 组、256 个细胞。
-
-每次运行都会打印一个新的 `runs/` 子目录。训练使用 AdamW、梯度裁剪、双 EMA 和 1,000 步线性 warmup；多卡由 torchrun 启动，每个 rank 绑定一张卡。推理进程在一张卡上重新加载 EMA 0.05，从全 MASK 的 Y 开始采样，评测在 CPU 上执行。用 `PRECISION=fp32` 单独排查 BF16 问题，用 `RUN_DIR` 指定一个新的输出目录。
-
-## 怎样判定结果正确
-
-`smoke.sh` 顺序执行以下检查。**整条命令退出 0，且最后的数值校验输出 `"pass": true`，表示该环境通过这套迁移测试。** 失败时查看相应阶段的日志和进程退出码。
-
-| 文件 | 实际检查 |
-| --- | --- |
-| `train.log` | 核对各 rank 的设备和模型参数量；检查每一步各 rank 的梯度范数有限且大于零，并核对 loss、优化器更新及多卡输出头同步 |
-| `infer.log`、`eval.log`、`metrics.json` | 核对 EMA 来源、设备精度、计数范围、目标顺序和输出形状。拒绝全零或恒定的目标输出、整块重复的目标预测，以及重复写入的完整细胞向量。用匿名合成数据的解析均值计算 NRE、PDS，并给出逐目标指标 |
-| `check_run.log` | 核对本次 checkpoint、预测、数据和评测文件的对应关系，并从预测重新计算指标。命中同配置 NVIDIA 记录时，另外列出末步训练 loss、留出 loss 和 macro NRE 的差值 |
-| `numeric.log` | 使用固定初始化、固定输入和掩码，检查 384 个 logits、加权交叉熵、192 个输出头梯度元素和输出头梯度范数。另用 4 组固定输入核对推理所用的 FP64 Gumbel 采样和最终计数 token。数值超出容差或 token 不匹配时返回非零 |
-
-这两类对照回答不同问题。端到端训练和 Gumbel 采样使用设备随机流，跨设备的 loss 与 NRE 允许变化。固定数值校验用相同 CPU 初始化的完整模型、同一组 128 个留出细胞、4,096 个固定掩码位置和独立的 NVIDIA 基准测量。它在目标设备上执行完整前向及输出头反向，按 `绝对误差 ≤ atol + rtol × |参考值|` 逐元素判定。FP32 和 BF16 分别使用自己的参考值和工程容差。完整训练阶段另行执行所有可训练参数的反向传播。[端到端参考值](references/runs.json) · [固定输入数值基准](references/numeric.json) · [阈值与实现](verify.py)
-
-以下命令分别运行合成预测的正反例、重查已有运行产物和校验目标设备的固定输入。
+将任意融合配置与 `portable` 参考在相同初始权重与 `data/dummy.npz` 上逐层核对 logits、损失、输出头梯度、关键层权重梯度与 16 微批原地主梯度精确累加（`round1` 还会遍历全部 65,536 种 BF16 编码检验查表逐比特一致）：
 
 ```bash
-python -m unittest discover -s tests -v
-python check_run.py runs/你的运行目录
-python verify.py --device "$PPU_DEVICE" --precision bf16
+python3 verify.py --device cuda:0 --precision bf16 --opt-profile round0
+python3 verify.py --device cuda:0 --precision bf16 --opt-profile round1
+python3 verify.py --device cuda:0 --precision bf16 --opt-profile round3 --fa-wheel-dir /path/to/vendor_wheels
 ```
 
-### 已实测的 NVIDIA 对照
-
-以下为 NVIDIA L20Z、CUDA 12.6、PyTorch 2.7.1 的 BF16 实测。下表使用同一份随仓数据，预测形状均为 **2 个目标 × 128 个留出细胞 × 18,533 个基因**。
-
-| 训练 | 每卡 micro batch（组） | 累积次数 | 优化器更新 | 推理步数 | 末步训练 loss | 留出 loss | macro NRE |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 单卡 | 1 | 16 | 3 | 4 | 3.949729 | 3.943611 | 1194.370875 |
-| 八卡 NCCL | 1 | 16 | 3 | 4 | 3.948084 | 3.943583 | 1194.340469 |
-| 八卡 NCCL | 1 | 16 | 1 | 128 | 3.950916 | 3.946332 | 1194.162450 |
-
-短训且随机初始化的模型可以产生很大的 NRE。表中数值用于同配置诊断，不代表预测质量目标。固定案例在 NVIDIA 上的 FP32／BF16 参考损失分别为 3.949609 和 3.949691。
-
-## 模型与数据
-
-模型保留 prefix 5、patch 32、固定基因置换、48 档 count head、13 层交错 L/N 轴 SDPA、宽度 640、10 个注意力头和宽度 2,560 的前馈层。训练和独立推理都会检查上述固定规格。[模型配置](model_config.py)
-
-`data/dummy.npz` 大小为 8,795,316 字节，直接保存 18,533 个基因上的完整计数。训练矩阵包含两个匿名扰动和一个非靶向条件；训练与留出计数分别采样。文件中另有控制及扰动的解析均值，供评测使用。可用 `python fixture.py --output /tmp/dummy-copy.npz` 重新生成；和随仓文件核对时应逐数组比较，跨平台压缩器可能生成不同的文件指纹。固定数值验收使用随仓原文件。[合成数据生成器](fixture.py)
-
-各阶段也可独立执行。保留训练日志，方便事后核对各 rank 实际收到的微批：
+### 3. 复现多轮性能训练与专项基准测试
 
 ```bash
-set -o pipefail
-mkdir -p runs/manual
-python train.py --device cuda --precision bf16 --output runs/manual/checkpoint.pt | tee runs/manual/train.log
-python infer.py --device cuda --precision bf16 --checkpoint runs/manual/checkpoint.pt --output runs/manual/predictions.npz
-python evaluate.py --predictions runs/manual/predictions.npz --output runs/manual/metrics.json
-python check_run.py runs/manual
+# 1) 复现 8 卡（32,768 细胞/步）全部 PPU 优化轮次；改 --nproc 1 即为单卡（4,096 细胞/步）
+python3 benchmarks/run_profiles.py --profiles round0 round1 round1_sigmoid round2 round3 \
+  --nproc 8 --micro-groups 2 --accum 16 --steps 16 --timing-warmup 4 --resident-batches 16 \
+  --fa-wheel-dir /path/to/vendor_wheels --telemetry --output runs/ppu_8card.json
+
+# 2) 复现 18 项仅 PPU 专属算子 A1-B-A2 前后对比与总计省时（若 /tmp 空间紧张可加 --scratch-dir）
+python3 benchmarks/bench_ppu_specific_ops.py --gpu 0 \
+  --fa-wheel-dir /path/to/vendor_wheels --output runs/ppu_specific_ops.json
+
+# 3) 复现单卡 13 层核函数构成（含双流并行重叠统计）
+python3 benchmarks/bench_13layer.py --gpu 0 --opt-profile round0 --output runs/ppu_13layer_round0.json
+python3 benchmarks/bench_13layer.py --gpu 0 --opt-profile round3 \
+  --fa-wheel-dir /path/to/vendor_wheels --output runs/ppu_13layer_round3.json
+
+# 4) 复现 8 卡同时 8192³ 矩阵乘峰值、显存拷贝带宽与 150 ms 遥测（自动适配 ppu-smi / nvidia-smi）
+python3 benchmarks/bench_roofline.py --gpus 8 --output runs/roofline.json
+
+# 5) 在 NVIDIA L20Z 等 CUDA 平台上复现同口径对照
+python3 benchmarks/run_profiles.py --profiles cuda_ref --nproc 8 --micro-groups 2 --accum 16 \
+  --steps 20 --timing-warmup 5 --resident-batches 16 --telemetry --output runs/l20z_8card.json
+python3 benchmarks/bench_13layer.py --gpu 0 --opt-profile cuda_ref --output runs/l20z_13layer.json
 ```
 
-## 迁移覆盖范围
+> 所有 `benchmarks/*.py` 均支持 `--smoke` 参数进行短窗口快速冒烟检查。
 
-这个包保留训练数学、模型尺寸和主要设备算子。加噪包含 CPU SciPy Lambert W 计算及结果回传，反向采样使用设备 FP64 随机数、对数和排序。RoPE、RMSNorm 及 SwiGLU 使用可移植 PyTorch 实现。原 CUDA 融合扩展、私有在线数据生成与异步预取、双节点通信和生产性能需单独验证。PPU 的结论以目标服务器的实测为准。[算子提取说明](ppu_core/README.md)
+---
 
-项目许可见 [LICENSE](LICENSE)，算子的第三方声明见 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)。
+## 常用参数与环境变量速查
+
+| 参数 / 环境变量 | 适用入口 | 默认值 | 说明 |
+|---|---|---|---|
+| `--opt-profile` / `OPT_PROFILE` | `train.py` / `verify.py` / `smoke.sh` | `portable` | 切换 7 档优化配置，定义见 `ppu_core/profiles.py` |
+| `--fa-wheel-dir` / `SC_FA_WHEEL_DIR` | `train.py` / `verify.py` / `benchmarks/*` | 空 | 含 `fa2/` 与 `fa3/` 子目录的升级版 FlashAttention 目录 |
+| `--micro-groups` / `--accum` | `train.py` / `run_profiles.py` | `2` / `16`（`train.py` 默认 `16/micro_groups`） | 每卡每微批细胞组数（1 组 = 128 细胞）与梯度累积次数；性能基准固定为 `2 × 16` |
+| `--resident-batches` | `train.py` / `run_profiles.py` | `0`（基准脚本 `16`） | 将合成微批常驻设备显存，排除主机数据加载抖动 |
+| `--steps` / `--timing-warmup` | `train.py` / `run_profiles.py` | `3`/`0`（基准脚本 `16`/`4`） | 总更新步数与热身步数；均步时严格按热身结束至末步的同步窗口计算 |
+| `CUDA_HOME` | `ppu_core.ops.build_ext` | 自动查找 `PATH` | 指定 `nvcc` 所在 CUDA / PPU SDK 根目录 |
+| `CUDA_VISIBLE_DEVICES` | 全部脚本 | 全部可见卡 | 支持物理编号或 UUID 前缀，遥测自动映射回对应物理卡 |
+
+---
+
+## 基于本仓库继续迭代
+
+仓库已将模型几何、训练循环、优化开关与底层算子解耦，后续新增优化（如 FP8 路径、新版 `acblasLt` / FlashAttention 验证或自定义内核）建议按以下三步推进：
+
+1. 在 [ppu_core/profiles.py](ppu_core/profiles.py) 中基于 `round3` 或 `cuda_ref` 派生新的 `OptimizationProfile`，避免散落隐式环境变量；
+2. 在 [ppu_core/ops/](ppu_core/ops/) 中添加或扩展对应算子模块，严格保持 `fallback_count == 0`（禁止静默回退到慢路径）；
+3. 依次用 `python3 verify.py --opt-profile <新配置>` 验证数值对齐，再用 `benchmarks/bench_13layer.py` 与 `benchmarks/run_profiles.py` 产出带遥测的结构化 JSON 对比。
+
+详细模块说明见 [ppu_core/README.md](ppu_core/README.md)，项目许可见 [LICENSE](LICENSE)，第三方声明见 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)。

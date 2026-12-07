@@ -19,8 +19,31 @@ class ResponseCrossEntropy:
     def __init__(self, layout):
         self.layout = layout
 
+    def _patch_losses(self, ctx, output, *, reduce_rows=False):
+        from .ops.masked_ce import masked
+        layout = self.layout
+        if (output.metadata.get("response_contract_sha256") != layout.sha256
+                or ctx.token_ids.shape != (len(output.logits), layout.block_size)
+                or output.metadata["gene_perm"].shape != (layout.genes,)):
+            raise ValueError("Patch-order logits and labels require the same count layout")
+        return masked(output.logits, ctx.mask_indices, ctx.token_ids, ctx.p_mask, output.metadata["gene_perm"],
+                      layout.prefix, COUNT_START, 64, 4, reduce_rows)
+
+    def training_loss(self, ctx, output):
+        """Scalar-only BF16 training readout, normalized over all cells and genes."""
+        if "gene_perm" in output.metadata:
+            values = self._patch_losses(ctx, output, reduce_rows=True)
+        else:
+            positions = output.metadata.get("mask_positions", ctx.mask_indices)
+            labels = ctx.token_ids[positions] - COUNT_START
+            values = F.cross_entropy(output.logits.float(), labels, reduction="none") / ctx.p_mask[positions]
+        return values.sum() / (len(ctx.token_ids) * (self.layout.genes + 1))
+
     def compute(self, ctx, output):
         """Average weighted masked CE over all cells, including zero-mask cells."""
+        if "gene_perm" in output.metadata:
+            normalized = self._patch_losses(ctx, output).sum(dim=1) / (self.layout.genes + 1)
+            return self._metrics(ctx, normalized)
         logits, mask = output.logits.float(), ctx.mask_indices
         expected = self.layout.sha256
         if (output.metadata.get("response_contract_sha256") != expected
@@ -43,6 +66,10 @@ class ResponseCrossEntropy:
         else:
             per_cell = per_cell + logits.sum() * 0
         normalized = per_cell / (self.layout.genes + 1)
+        return self._metrics(ctx, normalized)
+
+    def _metrics(self, ctx, normalized):
+        mask = ctx.mask_indices
         value = normalized.mean()
         nt = ctx.token_ids[:, 2] == self.layout.nt_token
         metrics = {"loss": float(value.detach()), "gene_loss": float(value.detach()),

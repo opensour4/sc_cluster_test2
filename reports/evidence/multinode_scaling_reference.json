@@ -1,0 +1,580 @@
+{
+  "source_note": "Independent multi-node RDMA cluster benchmark on the same 123,543,040-parameter dual-axis count Transformer geometry (8x ZW-M890L per node, Round-3 pure-BF16 optimization stack, resident synthetic/in-memory input). Included as external multi-node scaling reference; single-node figures elsewhere in the report are measured directly from this repository.",
+  "hardware_per_node": "8 x ZW-M890L (96 GB HBM3e, 383 TFLOP/s rated BF16)",
+  "dense_model_flops_per_32768_cells": 10705830517145600,
+  "strong_scaling": [
+    {
+      "nodes": 1,
+      "cards": 8,
+      "grad_accum": 16,
+      "global_cells_per_step": 32768,
+      "actual_sec_per_step": 6.375455126374998,
+      "equiv_32768_s": 6.375455126374998,
+      "cells_per_sec": 5139.711495174693,
+      "speedup_vs_n1": 1.0,
+      "parallel_efficiency": 1.0,
+      "effective_tflops_per_card": 209.90325994249443,
+      "whole_system_tflops": 1679.2260795399554,
+      "mfu_vs_rated_383_pct": 54.80502870561212,
+      "loss_decomposition": {
+        "component_ms_per_micro": {
+          "exposed_ddp": 0.0,
+          "residual": 0.0,
+          "slowest_compute": 0.0,
+          "step_end": 0.0
+        },
+        "component_pct": {
+          "exposed_ddp": null,
+          "residual": null,
+          "slowest_compute": null,
+          "step_end": null
+        },
+        "delta_ms_per_micro": 0.0,
+        "reference_accum": 16,
+        "reference_nodes": 1
+      }
+    },
+    {
+      "nodes": 2,
+      "cards": 16,
+      "grad_accum": 8,
+      "global_cells_per_step": 32768,
+      "actual_sec_per_step": 3.1990497952999988,
+      "equiv_32768_s": 3.1990497952999988,
+      "cells_per_sec": 10243.04155819716,
+      "speedup_vs_n1": 1.9929215030481027,
+      "parallel_efficiency": 0.9964607515240513,
+      "effective_tflops_per_card": 209.1603601496463,
+      "whole_system_tflops": 3346.5657623943407,
+      "mfu_vs_rated_383_pct": 54.61106009129146,
+      "loss_decomposition": {
+        "component_ms_per_micro": {
+          "exposed_ddp": 0.18554888906932954,
+          "residual": 0.021627280701286944,
+          "slowest_compute": 0.7834984188987733,
+          "step_end": 0.424604425393045
+        },
+        "component_pct": {
+          "exposed_ddp": 13.110410542775425,
+          "residual": 1.5281284104685284,
+          "slowest_compute": 55.35999694150834,
+          "step_end": 30.00146410524771
+        },
+        "delta_ms_per_micro": 1.4152790140624347,
+        "reference_accum": 16,
+        "reference_nodes": 1
+      }
+    },
+    {
+      "nodes": 3,
+      "cards": 24,
+      "grad_accum": 5,
+      "global_cells_per_step": 30720,
+      "actual_sec_per_step": 2.004424705083333,
+      "equiv_32768_s": 2.138053018755555,
+      "cells_per_sec": 15326.093278581315,
+      "speedup_vs_n1": 2.9818975817942093,
+      "parallel_efficiency": 0.9939658605980698,
+      "effective_tflops_per_card": 208.6366744110818,
+      "whole_system_tflops": 5007.280185865963,
+      "mfu_vs_rated_383_pct": 54.47432752247567,
+      "loss_decomposition": {
+        "component_ms_per_micro": {
+          "exposed_ddp": 0.6193651994069413,
+          "residual": 0.03752209015282748,
+          "slowest_compute": 0.8397162119547374,
+          "step_end": 0.9223921167146829
+        },
+        "component_pct": {
+          "exposed_ddp": 25.604229901844292,
+          "residual": 1.5511433700030963,
+          "slowest_compute": 34.713424266946234,
+          "step_end": 38.13120246120637
+        },
+        "delta_ms_per_micro": 2.4189956182291894,
+        "reference_accum": 16,
+        "reference_nodes": 1
+      }
+    },
+    {
+      "nodes": 4,
+      "cards": 32,
+      "grad_accum": 4,
+      "global_cells_per_step": 32768,
+      "actual_sec_per_step": 1.6067945171333349,
+      "equiv_32768_s": 1.6067945171333349,
+      "cells_per_sec": 20393.39794266976,
+      "speedup_vs_n1": 3.9678098589416275,
+      "parallel_efficiency": 0.9919524647354069,
+      "effective_tflops_per_card": 208.21405605595416,
+      "whole_system_tflops": 6662.849793790533,
+      "mfu_vs_rated_383_pct": 54.363983304426675,
+      "loss_decomposition": {
+        "component_ms_per_micro": {
+          "exposed_ddp": 0.7998339070214168,
+          "residual": 0.16899486058454372,
+          "slowest_compute": 1.0213823106553832,
+          "step_end": 1.2424728066350024
+        },
+        "component_pct": {
+          "exposed_ddp": 24.742100851814744,
+          "residual": 5.227695209362001,
+          "slowest_compute": 31.595489909404893,
+          "step_end": 38.43471402941836
+        },
+        "delta_ms_per_micro": 3.232683884896346,
+        "reference_accum": 16,
+        "reference_nodes": 1
+      }
+    },
+    {
+      "nodes": 5,
+      "cards": 40,
+      "grad_accum": 3,
+      "global_cells_per_step": 30720,
+      "actual_sec_per_step": 1.2090465307333318,
+      "equiv_32768_s": 1.2896496327822207,
+      "cells_per_sec": 25408.451386372348,
+      "speedup_vs_n1": 4.943555958389206,
+      "parallel_efficiency": 0.9887111916778413,
+      "effective_tflops_per_card": 207.53370227480735,
+      "whole_system_tflops": 8301.348090992295,
+      "mfu_vs_rated_383_pct": 54.18634524146406,
+      "loss_decomposition": {
+        "component_ms_per_micro": {
+          "exposed_ddp": 1.545127079221937,
+          "residual": 0.06336720034650511,
+          "slowest_compute": 1.190759277343716,
+          "step_end": 1.7503112890943884
+        },
+        "component_pct": {
+          "exposed_ddp": 33.96208498002171,
+          "residual": 1.3928189286526311,
+          "slowest_compute": 26.173036711168628,
+          "step_end": 38.472059380157035
+        },
+        "delta_ms_per_micro": 4.549564846006547,
+        "reference_accum": 16,
+        "reference_nodes": 1
+      }
+    },
+    {
+      "nodes": 6,
+      "cards": 48,
+      "grad_accum": 3,
+      "global_cells_per_step": 36864,
+      "actual_sec_per_step": 1.211299303466664,
+      "equiv_32768_s": 1.0767104919703678,
+      "cells_per_sec": 30433.436141255515,
+      "speedup_vs_n1": 5.921234328002124,
+      "parallel_efficiency": 0.986872388000354,
+      "effective_tflops_per_card": 207.14773138850856,
+      "whole_system_tflops": 9943.091106648411,
+      "mfu_vs_rated_383_pct": 54.08556955313539,
+      "loss_decomposition": {
+        "component_ms_per_micro": {
+          "exposed_ddp": 2.002270905176798,
+          "residual": 0.12936998711139935,
+          "slowest_compute": 1.3925526936848769,
+          "step_end": 1.7762955044775648
+        },
+        "component_pct": {
+          "exposed_ddp": 37.77521038170023,
+          "residual": 2.4407179206249534,
+          "slowest_compute": 26.272154699718175,
+          "step_end": 33.51191699795663
+        },
+        "delta_ms_per_micro": 5.30048909045064,
+        "reference_accum": 16,
+        "reference_nodes": 1
+      }
+    }
+  ],
+  "strong_n6_a2": {
+    "nodes": 6,
+    "cards": 48,
+    "grad_accum": 2,
+    "global_cells_per_step": 24576,
+    "actual_sec_per_step": 0.8110528378666686,
+    "equiv_32768_s": 1.0814037838222248,
+    "cells_per_sec": 30301.35504444178,
+    "speedup_vs_n1": 5.895536174139259,
+    "parallel_efficiency": 0.9825893623565433,
+    "effective_tflops_per_card": 206.24871034345537,
+    "whole_system_tflops": 9899.938096485857,
+    "mfu_vs_rated_383_pct": 53.850838209779475,
+    "loss_decomposition": {
+      "component_ms_per_micro": {
+        "exposed_ddp": 2.2401889959971104,
+        "residual": 0.09976944231897988,
+        "slowest_compute": 1.8884104410807367,
+        "step_end": 2.8321046555000873
+      },
+      "component_pct": {
+        "exposed_ddp": 31.728594193077985,
+        "residual": 1.413070126612075,
+        "slowest_compute": 26.746229296762152,
+        "step_end": 40.11210638354779
+      },
+      "delta_ms_per_micro": 7.060473534896914,
+      "reference_accum": 16,
+      "reference_nodes": 1
+    }
+  },
+  "weak_scaling": {
+    "weak_a1": [
+      {
+        "nodes": 1,
+        "cards": 8,
+        "grad_accum": 1,
+        "actual_sec_per_step": 0.40757069069999974,
+        "all_rank_spread": {
+          "cov_pct": 0.30100077760667454,
+          "max_ms": 397.9338944999995,
+          "min_ms": 393.8398994999943,
+          "spread_ms": 4.0939950000051795,
+          "spread_pct": 1.0395074255307235,
+          "std_ms": 1.192573946479296
+        }
+      },
+      {
+        "nodes": 2,
+        "cards": 16,
+        "grad_accum": 1,
+        "actual_sec_per_step": 0.40869417084999926,
+        "all_rank_spread": {
+          "cov_pct": 0.31275056305629506,
+          "max_ms": 398.0342920000055,
+          "min_ms": 394.235028500006,
+          "spread_ms": 3.7992634999994834,
+          "spread_pct": 0.963705207640986,
+          "std_ms": 1.239026138699142
+        }
+      },
+      {
+        "nodes": 3,
+        "cards": 24,
+        "grad_accum": 1,
+        "actual_sec_per_step": 0.4096949647999992,
+        "all_rank_spread": {
+          "cov_pct": 0.36150586283433955,
+          "max_ms": 398.1535610000009,
+          "min_ms": 392.9939814999983,
+          "spread_ms": 5.159579500002565,
+          "spread_pct": 1.312890207709857,
+          "std_ms": 1.4293520616951374
+        }
+      },
+      {
+        "nodes": 4,
+        "cards": 32,
+        "grad_accum": 1,
+        "actual_sec_per_step": 0.41000940644999984,
+        "all_rank_spread": {
+          "cov_pct": 0.38246369382134054,
+          "max_ms": 398.64591900000335,
+          "min_ms": 393.24994150000236,
+          "spread_ms": 5.395977500000981,
+          "spread_pct": 1.3721496001801563,
+          "std_ms": 1.5139204334534113
+        }
+      },
+      {
+        "nodes": 5,
+        "cards": 40,
+        "grad_accum": 1,
+        "actual_sec_per_step": 0.4113431070999994,
+        "all_rank_spread": {
+          "cov_pct": 0.35370817424185286,
+          "max_ms": 398.3841639999923,
+          "min_ms": 392.85416900001735,
+          "spread_ms": 5.529994999974974,
+          "spread_pct": 1.407645746525024,
+          "std_ms": 1.399746536737465
+        }
+      },
+      {
+        "nodes": 6,
+        "cards": 48,
+        "grad_accum": 1,
+        "actual_sec_per_step": 0.4120539515499999,
+        "all_rank_spread": {
+          "cov_pct": 0.3462295637911218,
+          "max_ms": 398.1130044999901,
+          "min_ms": 392.50032649999866,
+          "spread_ms": 5.612677999991433,
+          "spread_pct": 1.4299804665236253,
+          "std_ms": 1.3701040710939576
+        }
+      }
+    ],
+    "weak_a4": [
+      {
+        "nodes": 1,
+        "cards": 8,
+        "grad_accum": 4,
+        "actual_sec_per_step": 1.601048173733333,
+        "all_rank_spread": {
+          "cov_pct": 0.30100077760667454,
+          "max_ms": 397.9338944999995,
+          "min_ms": 393.8398994999943,
+          "spread_ms": 4.0939950000051795,
+          "spread_pct": 1.0395074255307235,
+          "std_ms": 1.192573946479296
+        }
+      },
+      {
+        "nodes": 2,
+        "cards": 16,
+        "grad_accum": 4,
+        "actual_sec_per_step": 1.6042315217999998,
+        "all_rank_spread": {
+          "cov_pct": 0.31275056305629506,
+          "max_ms": 398.0342920000055,
+          "min_ms": 394.235028500006,
+          "spread_ms": 3.7992634999994834,
+          "spread_pct": 0.963705207640986,
+          "std_ms": 1.239026138699142
+        }
+      },
+      {
+        "nodes": 3,
+        "cards": 24,
+        "grad_accum": 4,
+        "actual_sec_per_step": 1.6061208807333325,
+        "all_rank_spread": {
+          "cov_pct": 0.36150586283433955,
+          "max_ms": 398.1535610000009,
+          "min_ms": 392.9939814999983,
+          "spread_ms": 5.159579500002565,
+          "spread_pct": 1.312890207709857,
+          "std_ms": 1.4293520616951374
+        }
+      },
+      {
+        "nodes": 4,
+        "cards": 32,
+        "grad_accum": 4,
+        "actual_sec_per_step": 1.6067945171333349,
+        "all_rank_spread": {
+          "cov_pct": 0.38246369382134054,
+          "max_ms": 398.64591900000335,
+          "min_ms": 393.24994150000236,
+          "spread_ms": 5.395977500000981,
+          "spread_pct": 1.3721496001801563,
+          "std_ms": 1.5139204334534113
+        }
+      },
+      {
+        "nodes": 5,
+        "cards": 40,
+        "grad_accum": 4,
+        "actual_sec_per_step": 1.6079378391333345,
+        "all_rank_spread": {
+          "cov_pct": 0.35370817424185286,
+          "max_ms": 398.3841639999923,
+          "min_ms": 392.85416900001735,
+          "spread_ms": 5.529994999974974,
+          "spread_pct": 1.407645746525024,
+          "std_ms": 1.399746536737465
+        }
+      },
+      {
+        "nodes": 6,
+        "cards": 48,
+        "grad_accum": 4,
+        "actual_sec_per_step": 1.6091466953333338,
+        "all_rank_spread": {
+          "cov_pct": 0.3462295637911218,
+          "max_ms": 398.1130044999901,
+          "min_ms": 392.50032649999866,
+          "spread_ms": 5.612677999991433,
+          "spread_pct": 1.4299804665236253,
+          "std_ms": 1.3701040710939576
+        }
+      }
+    ]
+  },
+  "pccl_allreduce": [
+    {
+      "nodes": 1,
+      "payload_mib": 1.0,
+      "median_ms": 0.03737500000511318,
+      "busbw_gb_s": 13.754331470903029
+    },
+    {
+      "nodes": 2,
+      "payload_mib": 1.0,
+      "median_ms": 0.04401000000342492,
+      "busbw_gb_s": 17.336152033412223
+    },
+    {
+      "nodes": 3,
+      "payload_mib": 1.0,
+      "median_ms": 0.09990099999868107,
+      "busbw_gb_s": 7.126362400113461
+    },
+    {
+      "nodes": 4,
+      "payload_mib": 1.0,
+      "median_ms": 0.06051099999382359,
+      "busbw_gb_s": 9.54261026567965
+    },
+    {
+      "nodes": 5,
+      "payload_mib": 1.0,
+      "median_ms": 0.14432049999868468,
+      "busbw_gb_s": 8.304122285737563
+    },
+    {
+      "nodes": 6,
+      "payload_mib": 1.0,
+      "median_ms": 0.18117049999943902,
+      "busbw_gb_s": 3.131305791814421
+    },
+    {
+      "nodes": 1,
+      "payload_mib": 4.0,
+      "median_ms": 0.06268599999970093,
+      "busbw_gb_s": 115.51192490063488
+    },
+    {
+      "nodes": 2,
+      "payload_mib": 4.0,
+      "median_ms": 0.06983500000501408,
+      "busbw_gb_s": 105.62677416531228
+    },
+    {
+      "nodes": 3,
+      "payload_mib": 4.0,
+      "median_ms": 0.16269650001277114,
+      "busbw_gb_s": 16.585129624739537
+    },
+    {
+      "nodes": 4,
+      "payload_mib": 4.0,
+      "median_ms": 0.09001050000279065,
+      "busbw_gb_s": 86.96409270689549
+    },
+    {
+      "nodes": 5,
+      "payload_mib": 4.0,
+      "median_ms": 0.222807000007208,
+      "busbw_gb_s": 12.452183233242312
+    },
+    {
+      "nodes": 6,
+      "payload_mib": 4.0,
+      "median_ms": 0.4140519999964454,
+      "busbw_gb_s": 10.403846092525797
+    },
+    {
+      "nodes": 1,
+      "payload_mib": 16.0,
+      "median_ms": 0.15774199999896155,
+      "busbw_gb_s": 184.47349414751045
+    },
+    {
+      "nodes": 2,
+      "payload_mib": 16.0,
+      "median_ms": 0.1741260000045486,
+      "busbw_gb_s": 73.5424948021537
+    },
+    {
+      "nodes": 3,
+      "payload_mib": 16.0,
+      "median_ms": 0.23913100000072518,
+      "busbw_gb_s": 77.22103818632424
+    },
+    {
+      "nodes": 4,
+      "payload_mib": 16.0,
+      "median_ms": 0.20479199999101638,
+      "busbw_gb_s": 79.1094224494076
+    },
+    {
+      "nodes": 5,
+      "payload_mib": 16.0,
+      "median_ms": 0.2626025000012078,
+      "busbw_gb_s": 117.21102183622702
+    },
+    {
+      "nodes": 6,
+      "payload_mib": 16.0,
+      "median_ms": 0.30929599999751645,
+      "busbw_gb_s": 57.814361538908315
+    },
+    {
+      "nodes": 1,
+      "payload_mib": 64.0,
+      "median_ms": 0.40577799999397257,
+      "busbw_gb_s": 222.62403478008346
+    },
+    {
+      "nodes": 2,
+      "payload_mib": 64.0,
+      "median_ms": 0.45112700000515815,
+      "busbw_gb_s": 267.1456341359236
+    },
+    {
+      "nodes": 3,
+      "payload_mib": 64.0,
+      "median_ms": 0.5256980000041267,
+      "busbw_gb_s": 244.33961775965906
+    },
+    {
+      "nodes": 4,
+      "payload_mib": 64.0,
+      "median_ms": 0.5820200000030695,
+      "busbw_gb_s": 173.32498946103013
+    },
+    {
+      "nodes": 5,
+      "payload_mib": 64.0,
+      "median_ms": 0.7403420000002825,
+      "busbw_gb_s": 155.32997969977117
+    },
+    {
+      "nodes": 6,
+      "payload_mib": 64.0,
+      "median_ms": 0.8058635000054437,
+      "busbw_gb_s": 159.51631182652494
+    },
+    {
+      "nodes": 1,
+      "payload_mib": 471.279296875,
+      "median_ms": 2.6404119999980935,
+      "busbw_gb_s": 312.02404789737045
+    },
+    {
+      "nodes": 2,
+      "payload_mib": 471.279296875,
+      "median_ms": 2.795405000000528,
+      "busbw_gb_s": 325.8705692096842
+    },
+    {
+      "nodes": 3,
+      "payload_mib": 471.279296875,
+      "median_ms": 2.8776610000136316,
+      "busbw_gb_s": 325.86880900723963
+    },
+    {
+      "nodes": 4,
+      "payload_mib": 471.279296875,
+      "median_ms": 2.9141154999976493,
+      "busbw_gb_s": 317.195408746383
+    },
+    {
+      "nodes": 5,
+      "payload_mib": 471.279296875,
+      "median_ms": 2.9803380000004154,
+      "busbw_gb_s": 302.0790336236056
+    },
+    {
+      "nodes": 6,
+      "payload_mib": 471.279296875,
+      "median_ms": 3.0047269999897708,
+      "busbw_gb_s": 303.62273702992326
+    }
+  ]
+}

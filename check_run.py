@@ -11,6 +11,7 @@ import torch
 
 from evaluate import evaluate
 from ppu_core import build_model
+from ppu_core.profiles import get_profile
 from runtime import file_sha256
 from model_config import CELLS, PARAMETER_COUNT, settings
 
@@ -52,12 +53,13 @@ def training_records(path):
 
 
 def check_training(checkpoint, log):
+    profile = get_profile(checkpoint.get("active_profile", "portable"))
     config = settings()
     compare(checkpoint["model_settings"], config, "model_settings")
     compare(checkpoint["parameter_count"], PARAMETER_COUNT, "parameter_count")
     # A meta model supplies exact keys, shapes and dtypes without allocating weight storage.
     with torch.device("meta"):
-        expected = build_model(config).state_dict()
+        expected = build_model(config, profile).state_dict()
     for key in ("model", "ema"):
         state = checkpoint[key]
         if state.keys() != expected.keys() or any(
@@ -71,7 +73,9 @@ def check_training(checkpoint, log):
             raise ValueError(f"Invalid training {key}")
     if (checkpoint["precision"] not in ("bf16", "fp32") or not checkpoint["device"]
             or any(not math.isfinite(checkpoint[k]) or checkpoint[k] < 0
-                   for k in ("validation_loss", "head_update_max", "grad_norm"))
+                   for k in ("head_update_max", "grad_norm"))
+            or (checkpoint["validation_loss"] is not None and (not math.isfinite(checkpoint["validation_loss"])
+                or checkpoint["validation_loss"] < 0))
             or checkpoint["head_update_max"] == 0):
         raise ValueError("Invalid training device, precision or update statistics")
 
@@ -100,6 +104,7 @@ def check_training(checkpoint, log):
             final_step = entry
         elif entry["stage"] == "device":
             compare(entry["world_size"], world, "device.world_size")
+            compare(entry.get("active_profile", "portable"), profile.name, "device.active_profile")
             compare(entry["parameter_count"], PARAMETER_COUNT, "device.parameter_count")
             compare(entry["model_settings"], config, "device.model_settings")
             if entry["rank"] == 0:
@@ -135,7 +140,9 @@ def check_run(run, data):
     scores = dict(train_loss=train_loss, validation_loss=ckpt["validation_loss"], macro_nre=report["macro_nre"])
     refs = json.loads((ROOT / "references/runs.json").read_text())
     delta = None
-    if refs["data_sha256"] == ckpt["data_sha256"] and inference["precision"] == ckpt["precision"]:
+    matching_recipe = (ckpt.get("active_profile", "portable") == "portable" and not ckpt.get("resident_batches")
+                       and ckpt.get("deterministic", True) and ckpt["validation_loss"] is not None)
+    if matching_recipe and refs["data_sha256"] == ckpt["data_sha256"] and inference["precision"] == ckpt["precision"]:
         for row in refs["runs"]:
             if all(row.get(k) == v for k, v in case.items()):
                 delta = {k: v - row[k] for k, v in scores.items()}

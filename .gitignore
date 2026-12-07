@@ -7,3 +7,7 @@ runs/
 !data/dummy.npz
 .env
 .DS_Store
+*.so
+ppu_core/ops/build/
+.build/
+reports/tmp/

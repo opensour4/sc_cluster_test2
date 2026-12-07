@@ -1,0 +1,1531 @@
+{
+  "hardware": "ZW-M890L",
+  "timing_method": "production_async_steady_window",
+  "profiles_8card": {
+    "round0": {
+      "steady_steps": 12,
+      "mean_step_s": 8.290608575247461,
+      "median_step_s": 8.28787791301147,
+      "p90_step_s": 8.304987187881489,
+      "cells_per_sec": 3952.4239629202284,
+      "effective_tflops_per_card": 161.4150279194982,
+      "whole_system_tflops": 1291.3202233559855,
+      "micro_groups_per_rank": 2,
+      "micro_cells_per_rank": 256,
+      "global_groups_per_update": 256,
+      "global_cells_per_update": 32768,
+      "parameter_count": 123543040,
+      "timing_warmup": 4,
+      "total_steps": 16,
+      "final_loss": 3.8494222164154053,
+      "validation_loss": null,
+      "active_profile": "round0",
+      "profile": {
+        "name": "round0",
+        "fused_transformer": true,
+        "attention": {
+          "L_fwd": "fa3",
+          "L_bwd": "fa3",
+          "N_fwd": "fa3",
+          "N_bwd": "fa3"
+        },
+        "fa3_provider": "vendor",
+        "swiglu": "te",
+        "rms_bwd_programs": 1024,
+        "rms_bwd_warps": 4,
+        "rope_warps": 4,
+        "dw_backend": "torch",
+        "dw_splits": {
+          "w12": 1,
+          "w3": 1,
+          "qkv": 1,
+          "proj": 1
+        },
+        "transpose_cache": false,
+        "row_bmm_groups": 1,
+        "row_bmm_ops": [],
+        "fused_dw_epilogue": false,
+        "gate_pipeline": null,
+        "noise_backend": "torch",
+        "patch_lookup": false,
+        "masked_ce": false,
+        "batched_ema": false,
+        "consolidated_clip": false,
+        "fused_adamw": true
+      },
+      "resident_batches": 16,
+      "deterministic": false,
+      "fused_adamw": true,
+      "hardware": {
+        "name": "ZW-M890L",
+        "device": "cuda:0",
+        "world_size": 8,
+        "capability": [
+          8,
+          9
+        ],
+        "multiprocessors": 36,
+        "memory_gib": 96.0
+      },
+      "library_versions": {
+        "python": "3.12.3",
+        "torch": "2.13.0",
+        "cuda": "13.0",
+        "numpy": "2.2.6",
+        "scipy": "1.17.1",
+        "triton": "3.7.0+v0.1.0.ppu2.2.0",
+        "transformer-engine": "2.18.0+v0.2.0.ppu2.2.0",
+        "flash-attn-3": "2.8.2+v0.2.0.ppu2.2.0",
+        "flash-attn": "2.7.4.post1+v0.2.0.ppu2.2.1",
+        "xformers": "0.0.30+v0.2.0.ppu2.2.0",
+        "attention": {
+          "fa3": "2.8.2+v0.2.0.ppu2.2.0"
+        }
+      },
+      "peak_allocated_gib": 54.73840045928955,
+      "peak_reserved_gib": 67.83203125,
+      "fallback_count": 0,
+      "telemetry": {
+        "active_samples": 662,
+        "power_w_mean": 726.7683157099698,
+        "power_w_max": 764.0,
+        "sm_clock_mhz_mean": 1300.0,
+        "sm_clock_mhz_min": 1300.0,
+        "temp_c_max": 50.0,
+        "window_source": "rank_zero_synchronized_window"
+      }
+    },
+    "round1": {
+      "steady_steps": 12,
+      "mean_step_s": 7.212531587749254,
+      "median_step_s": 7.205071641510585,
+      "p90_step_s": 7.2343829669291155,
+      "cells_per_sec": 4543.203672848745,
+      "effective_tflops_per_card": 185.54217730099512,
+      "whole_system_tflops": 1484.337418407961,
+      "micro_groups_per_rank": 2,
+      "micro_cells_per_rank": 256,
+      "global_groups_per_update": 256,
+      "global_cells_per_update": 32768,
+      "parameter_count": 123543040,
+      "timing_warmup": 4,
+      "total_steps": 16,
+      "final_loss": 3.8494210243225098,
+      "validation_loss": null,
+      "active_profile": "round1",
+      "profile": {
+        "name": "round1",
+        "fused_transformer": true,
+        "attention": {
+          "L_fwd": "fa3",
+          "L_bwd": "fa3",
+          "N_fwd": "fa3",
+          "N_bwd": "fa3"
+        },
+        "fa3_provider": "vendor",
+        "swiglu": "table",
+        "rms_bwd_programs": 4096,
+        "rms_bwd_warps": 1,
+        "rope_warps": 4,
+        "dw_backend": "torch",
+        "dw_splits": {
+          "w12": 5,
+          "w3": 10,
+          "qkv": 10,
+          "proj": 1
+        },
+        "transpose_cache": true,
+        "row_bmm_groups": 65,
+        "row_bmm_ops": [
+          "w3.fwd",
+          "proj.fwd",
+          "proj.dx"
+        ],
+        "fused_dw_epilogue": false,
+        "gate_pipeline": null,
+        "noise_backend": "torch",
+        "patch_lookup": false,
+        "masked_ce": false,
+        "batched_ema": false,
+        "consolidated_clip": false,
+        "fused_adamw": true
+      },
+      "resident_batches": 16,
+      "deterministic": false,
+      "fused_adamw": true,
+      "hardware": {
+        "name": "ZW-M890L",
+        "device": "cuda:0",
+        "world_size": 8,
+        "capability": [
+          8,
+          9
+        ],
+        "multiprocessors": 36,
+        "memory_gib": 96.0
+      },
+      "library_versions": {
+        "python": "3.12.3",
+        "torch": "2.13.0",
+        "cuda": "13.0",
+        "numpy": "2.2.6",
+        "scipy": "1.17.1",
+        "triton": "3.7.0+v0.1.0.ppu2.2.0",
+        "transformer-engine": "2.18.0+v0.2.0.ppu2.2.0",
+        "flash-attn-3": "2.8.2+v0.2.0.ppu2.2.0",
+        "flash-attn": "2.7.4.post1+v0.2.0.ppu2.2.1",
+        "xformers": "0.0.30+v0.2.0.ppu2.2.0",
+        "attention": {
+          "fa3": "2.8.2+v0.2.0.ppu2.2.0"
+        }
+      },
+      "peak_allocated_gib": 54.971338748931885,
+      "peak_reserved_gib": 67.98828125,
+      "fallback_count": 0,
+      "telemetry": {
+        "active_samples": 577,
+        "power_w_mean": 771.0844887348353,
+        "power_w_max": 812.0,
+        "sm_clock_mhz_mean": 1300.0,
+        "sm_clock_mhz_min": 1300.0,
+        "temp_c_max": 51.0,
+        "window_source": "rank_zero_synchronized_window"
+      }
+    },
+    "round1_sigmoid": {
+      "steady_steps": 12,
+      "mean_step_s": 7.1338862394186435,
+      "median_step_s": 7.1293633475143,
+      "p90_step_s": 7.15394769020495,
+      "cells_per_sec": 4593.288833082141,
+      "effective_tflops_per_card": 187.5876303225513,
+      "whole_system_tflops": 1500.7010425804103,
+      "micro_groups_per_rank": 2,
+      "micro_cells_per_rank": 256,
+      "global_groups_per_update": 256,
+      "global_cells_per_update": 32768,
+      "parameter_count": 123543040,
+      "timing_warmup": 4,
+      "total_steps": 16,
+      "final_loss": 3.8494207859039307,
+      "validation_loss": null,
+      "active_profile": "round1_sigmoid",
+      "profile": {
+        "name": "round1_sigmoid",
+        "fused_transformer": true,
+        "attention": {
+          "L_fwd": "fa3",
+          "L_bwd": "fa3",
+          "N_fwd": "fa3",
+          "N_bwd": "fa3"
+        },
+        "fa3_provider": "vendor",
+        "swiglu": "sigmoid",
+        "rms_bwd_programs": 4096,
+        "rms_bwd_warps": 1,
+        "rope_warps": 4,
+        "dw_backend": "torch",
+        "dw_splits": {
+          "w12": 5,
+          "w3": 10,
+          "qkv": 10,
+          "proj": 1
+        },
+        "transpose_cache": true,
+        "row_bmm_groups": 65,
+        "row_bmm_ops": [
+          "w3.fwd",
+          "proj.fwd",
+          "proj.dx"
+        ],
+        "fused_dw_epilogue": false,
+        "gate_pipeline": null,
+        "noise_backend": "torch",
+        "patch_lookup": false,
+        "masked_ce": false,
+        "batched_ema": false,
+        "consolidated_clip": false,
+        "fused_adamw": true
+      },
+      "resident_batches": 16,
+      "deterministic": false,
+      "fused_adamw": true,
+      "hardware": {
+        "name": "ZW-M890L",
+        "device": "cuda:0",
+        "world_size": 8,
+        "capability": [
+          8,
+          9
+        ],
+        "multiprocessors": 36,
+        "memory_gib": 96.0
+      },
+      "library_versions": {
+        "python": "3.12.3",
+        "torch": "2.13.0",
+        "cuda": "13.0",
+        "numpy": "2.2.6",
+        "scipy": "1.17.1",
+        "triton": "3.7.0+v0.1.0.ppu2.2.0",
+        "transformer-engine": "2.18.0+v0.2.0.ppu2.2.0",
+        "flash-attn-3": "2.8.2+v0.2.0.ppu2.2.0",
+        "flash-attn": "2.7.4.post1+v0.2.0.ppu2.2.1",
+        "xformers": "0.0.30+v0.2.0.ppu2.2.0",
+        "attention": {
+          "fa3": "2.8.2+v0.2.0.ppu2.2.0"
+        }
+      },
+      "peak_allocated_gib": 54.97130823135376,
+      "peak_reserved_gib": 67.98828125,
+      "fallback_count": 0,
+      "telemetry": {
+        "active_samples": 570,
+        "power_w_mean": 774.7552631578948,
+        "power_w_max": 817.0,
+        "sm_clock_mhz_mean": 1300.0,
+        "sm_clock_mhz_min": 1300.0,
+        "temp_c_max": 52.0,
+        "window_source": "rank_zero_synchronized_window"
+      }
+    },
+    "round2": {
+      "steady_steps": 12,
+      "mean_step_s": 6.489011655750801,
+      "median_step_s": 6.488371752988314,
+      "p90_step_s": 6.492376194219105,
+      "cells_per_sec": 5049.767474367193,
+      "effective_tflops_per_card": 206.22999088886093,
+      "whole_system_tflops": 1649.8399271108874,
+      "micro_groups_per_rank": 2,
+      "micro_cells_per_rank": 256,
+      "global_groups_per_update": 256,
+      "global_cells_per_update": 32768,
+      "parameter_count": 123543040,
+      "timing_warmup": 4,
+      "total_steps": 16,
+      "final_loss": 3.8494224548339844,
+      "validation_loss": null,
+      "active_profile": "round2",
+      "profile": {
+        "name": "round2",
+        "fused_transformer": true,
+        "attention": {
+          "L_fwd": "fa3",
+          "L_bwd": "fa2",
+          "N_fwd": "fa2",
+          "N_bwd": "fa2"
+        },
+        "fa3_provider": "vendor",
+        "swiglu": "native",
+        "rms_bwd_programs": 4096,
+        "rms_bwd_warps": 1,
+        "rope_warps": 4,
+        "dw_backend": "torch",
+        "dw_splits": {
+          "w12": 5,
+          "w3": 10,
+          "qkv": 10,
+          "proj": 1
+        },
+        "transpose_cache": true,
+        "row_bmm_groups": 65,
+        "row_bmm_ops": [
+          "w3.fwd",
+          "proj.fwd",
+          "proj.dx"
+        ],
+        "fused_dw_epilogue": true,
+        "gate_pipeline": {
+          "fwd_tile": 16384,
+          "fwd_threads": 64,
+          "bwd_tile": 49920,
+          "bwd_threads": 128
+        },
+        "noise_backend": "cuda",
+        "patch_lookup": true,
+        "masked_ce": true,
+        "batched_ema": false,
+        "consolidated_clip": false,
+        "fused_adamw": true
+      },
+      "resident_batches": 16,
+      "deterministic": false,
+      "fused_adamw": true,
+      "hardware": {
+        "name": "ZW-M890L",
+        "device": "cuda:0",
+        "world_size": 8,
+        "capability": [
+          8,
+          9
+        ],
+        "multiprocessors": 36,
+        "memory_gib": 96.0
+      },
+      "library_versions": {
+        "python": "3.12.3",
+        "torch": "2.13.0",
+        "cuda": "13.0",
+        "numpy": "2.2.6",
+        "scipy": "1.17.1",
+        "triton": "3.7.0+v0.1.0.ppu2.2.0",
+        "transformer-engine": "2.18.0+v0.2.0.ppu2.2.0",
+        "flash-attn-3": "3.0.0+v1.0.0.ppu2.2.1",
+        "flash-attn": "2.8.2+v1.0.0.ppu2.2.1",
+        "xformers": "0.0.30+v0.2.0.ppu2.2.0",
+        "attention": {
+          "fa2": "2.8.2+v1.0.0.ppu2.2.1",
+          "fa3": "3.0.0+v1.0.0.ppu2.2.1"
+        }
+      },
+      "peak_allocated_gib": 53.135573387145996,
+      "peak_reserved_gib": 54.87109375,
+      "fallback_count": 0,
+      "telemetry": {
+        "active_samples": 519,
+        "power_w_mean": 806.6712427745665,
+        "power_w_max": 849.0,
+        "sm_clock_mhz_mean": 1300.0,
+        "sm_clock_mhz_min": 1300.0,
+        "temp_c_max": 52.0,
+        "window_source": "rank_zero_synchronized_window"
+      }
+    },
+    "round3": {
+      "steady_steps": 12,
+      "mean_step_s": 6.4559579970033765,
+      "median_step_s": 6.4541248560126405,
+      "p90_step_s": 6.458431546908105,
+      "cells_per_sec": 5075.62162195134,
+      "effective_tflops_per_card": 207.2858614111736,
+      "whole_system_tflops": 1658.286891289389,
+      "micro_groups_per_rank": 2,
+      "micro_cells_per_rank": 256,
+      "global_groups_per_update": 256,
+      "global_cells_per_update": 32768,
+      "parameter_count": 123543040,
+      "timing_warmup": 4,
+      "total_steps": 16,
+      "final_loss": 3.8494226932525635,
+      "validation_loss": null,
+      "active_profile": "round3",
+      "profile": {
+        "name": "round3",
+        "fused_transformer": true,
+        "attention": {
+          "L_fwd": "fa3",
+          "L_bwd": "fa2",
+          "N_fwd": "fa2",
+          "N_bwd": "fa2"
+        },
+        "fa3_provider": "vendor",
+        "swiglu": "native",
+        "rms_bwd_programs": 4096,
+        "rms_bwd_warps": 1,
+        "rope_warps": 1,
+        "dw_backend": "torch",
+        "dw_splits": {
+          "w12": 5,
+          "w3": 10,
+          "qkv": 10,
+          "proj": 16
+        },
+        "transpose_cache": true,
+        "row_bmm_groups": 65,
+        "row_bmm_ops": [
+          "w3.fwd",
+          "proj.fwd",
+          "proj.dx"
+        ],
+        "fused_dw_epilogue": true,
+        "gate_pipeline": {
+          "fwd_tile": 11520,
+          "fwd_threads": 64,
+          "bwd_tile": 37440,
+          "bwd_threads": 128
+        },
+        "noise_backend": "cuda",
+        "patch_lookup": true,
+        "masked_ce": true,
+        "batched_ema": true,
+        "consolidated_clip": true,
+        "fused_adamw": true
+      },
+      "resident_batches": 16,
+      "deterministic": false,
+      "fused_adamw": true,
+      "hardware": {
+        "name": "ZW-M890L",
+        "device": "cuda:0",
+        "world_size": 8,
+        "capability": [
+          8,
+          9
+        ],
+        "multiprocessors": 36,
+        "memory_gib": 96.0
+      },
+      "library_versions": {
+        "python": "3.12.3",
+        "torch": "2.13.0",
+        "cuda": "13.0",
+        "numpy": "2.2.6",
+        "scipy": "1.17.1",
+        "triton": "3.7.0+v0.1.0.ppu2.2.0",
+        "transformer-engine": "2.18.0+v0.2.0.ppu2.2.0",
+        "flash-attn-3": "3.0.0+v1.0.0.ppu2.2.1",
+        "flash-attn": "2.8.2+v1.0.0.ppu2.2.1",
+        "xformers": "0.0.30+v0.2.0.ppu2.2.0",
+        "attention": {
+          "fa2": "2.8.2+v1.0.0.ppu2.2.1",
+          "fa3": "3.0.0+v1.0.0.ppu2.2.1"
+        }
+      },
+      "peak_allocated_gib": 53.01607370376587,
+      "peak_reserved_gib": 55.296875,
+      "fallback_count": 0,
+      "telemetry": {
+        "active_samples": 516,
+        "power_w_mean": 807.7073643410853,
+        "power_w_max": 849.0,
+        "sm_clock_mhz_mean": 1300.0,
+        "sm_clock_mhz_min": 1300.0,
+        "temp_c_max": 53.0,
+        "window_source": "rank_zero_synchronized_window"
+      }
+    }
+  },
+  "profiles_1card": {
+    "round0": {
+      "steady_steps": 6,
+      "mean_step_s": 8.256599643665444,
+      "median_step_s": 8.261283781495877,
+      "p90_step_s": 8.268601682997542,
+      "cells_per_sec": 496.0879995123049,
+      "effective_tflops_per_card": 162.0798963735518,
+      "whole_system_tflops": 162.0798963735518,
+      "micro_groups_per_rank": 2,
+      "micro_cells_per_rank": 256,
+      "global_groups_per_update": 32,
+      "global_cells_per_update": 4096,
+      "parameter_count": 123543040,
+      "timing_warmup": 4,
+      "total_steps": 10,
+      "final_loss": 3.916109085083008,
+      "validation_loss": null,
+      "active_profile": "round0",
+      "profile": {
+        "name": "round0",
+        "fused_transformer": true,
+        "attention": {
+          "L_fwd": "fa3",
+          "L_bwd": "fa3",
+          "N_fwd": "fa3",
+          "N_bwd": "fa3"
+        },
+        "fa3_provider": "vendor",
+        "swiglu": "te",
+        "rms_bwd_programs": 1024,
+        "rms_bwd_warps": 4,
+        "rope_warps": 4,
+        "dw_backend": "torch",
+        "dw_splits": {
+          "w12": 1,
+          "w3": 1,
+          "qkv": 1,
+          "proj": 1
+        },
+        "transpose_cache": false,
+        "row_bmm_groups": 1,
+        "row_bmm_ops": [],
+        "fused_dw_epilogue": false,
+        "gate_pipeline": null,
+        "noise_backend": "torch",
+        "patch_lookup": false,
+        "masked_ce": false,
+        "batched_ema": false,
+        "consolidated_clip": false,
+        "fused_adamw": true
+      },
+      "resident_batches": 16,
+      "deterministic": false,
+      "fused_adamw": true,
+      "hardware": {
+        "name": "ZW-M890L",
+        "device": "cuda:0",
+        "world_size": 1,
+        "capability": [
+          8,
+          9
+        ],
+        "multiprocessors": 36,
+        "memory_gib": 96.0
+      },
+      "library_versions": {
+        "python": "3.12.3",
+        "torch": "2.13.0",
+        "cuda": "13.0",
+        "numpy": "2.2.6",
+        "scipy": "1.17.1",
+        "triton": "3.7.0+v0.1.0.ppu2.2.0",
+        "transformer-engine": "2.18.0+v0.2.0.ppu2.2.0",
+        "flash-attn-3": "2.8.2+v0.2.0.ppu2.2.0",
+        "flash-attn": "2.7.4.post1+v0.2.0.ppu2.2.1",
+        "xformers": "0.0.30+v0.2.0.ppu2.2.0",
+        "attention": {
+          "fa3": "2.8.2+v0.2.0.ppu2.2.0"
+        }
+      },
+      "peak_allocated_gib": 54.73271989822388,
+      "peak_reserved_gib": 66.44921875,
+      "fallback_count": 0,
+      "telemetry": {
+        "active_samples": 330,
+        "power_w_mean": 745.209090909091,
+        "power_w_max": 752.0,
+        "sm_clock_mhz_mean": 1300.0,
+        "sm_clock_mhz_min": 1300.0,
+        "temp_c_max": 48.0,
+        "window_source": "rank_zero_synchronized_window"
+      }
+    },
+    "round1": {
+      "steady_steps": 6,
+      "mean_step_s": 7.143988391335976,
+      "median_step_s": 7.14828696398763,
+      "p90_step_s": 7.153954174980754,
+      "cells_per_sec": 573.3491959431949,
+      "effective_tflops_per_card": 187.3223669100814,
+      "whole_system_tflops": 187.3223669100814,
+      "micro_groups_per_rank": 2,
+      "micro_cells_per_rank": 256,
+      "global_groups_per_update": 32,
+      "global_cells_per_update": 4096,
+      "parameter_count": 123543040,
+      "timing_warmup": 4,
+      "total_steps": 10,
+      "final_loss": 3.9161086082458496,
+      "validation_loss": null,
+      "active_profile": "round1",
+      "profile": {
+        "name": "round1",
+        "fused_transformer": true,
+        "attention": {
+          "L_fwd": "fa3",
+          "L_bwd": "fa3",
+          "N_fwd": "fa3",
+          "N_bwd": "fa3"
+        },
+        "fa3_provider": "vendor",
+        "swiglu": "table",
+        "rms_bwd_programs": 4096,
+        "rms_bwd_warps": 1,
+        "rope_warps": 4,
+        "dw_backend": "torch",
+        "dw_splits": {
+          "w12": 5,
+          "w3": 10,
+          "qkv": 10,
+          "proj": 1
+        },
+        "transpose_cache": true,
+        "row_bmm_groups": 65,
+        "row_bmm_ops": [
+          "w3.fwd",
+          "proj.fwd",
+          "proj.dx"
+        ],
+        "fused_dw_epilogue": false,
+        "gate_pipeline": null,
+        "noise_backend": "torch",
+        "patch_lookup": false,
+        "masked_ce": false,
+        "batched_ema": false,
+        "consolidated_clip": false,
+        "fused_adamw": true
+      },
+      "resident_batches": 16,
+      "deterministic": false,
+      "fused_adamw": true,
+      "hardware": {
+        "name": "ZW-M890L",
+        "device": "cuda:0",
+        "world_size": 1,
+        "capability": [
+          8,
+          9
+        ],
+        "multiprocessors": 36,
+        "memory_gib": 96.0
+      },
+      "library_versions": {
+        "python": "3.12.3",
+        "torch": "2.13.0",
+        "cuda": "13.0",
+        "numpy": "2.2.6",
+        "scipy": "1.17.1",
+        "triton": "3.7.0+v0.1.0.ppu2.2.0",
+        "transformer-engine": "2.18.0+v0.2.0.ppu2.2.0",
+        "flash-attn-3": "2.8.2+v0.2.0.ppu2.2.0",
+        "flash-attn": "2.7.4.post1+v0.2.0.ppu2.2.1",
+        "xformers": "0.0.30+v0.2.0.ppu2.2.0",
+        "attention": {
+          "fa3": "2.8.2+v0.2.0.ppu2.2.0"
+        }
+      },
+      "peak_allocated_gib": 54.964494705200195,
+      "peak_reserved_gib": 66.568359375,
+      "fallback_count": 0,
+      "telemetry": {
+        "active_samples": 286,
+        "power_w_mean": 792.0559440559441,
+        "power_w_max": 802.0,
+        "sm_clock_mhz_mean": 1300.0,
+        "sm_clock_mhz_min": 1300.0,
+        "temp_c_max": 49.0,
+        "window_source": "rank_zero_synchronized_window"
+      }
+    },
+    "round1_sigmoid": {
+      "steady_steps": 6,
+      "mean_step_s": 7.062598695173317,
+      "median_step_s": 7.067742392013315,
+      "p90_step_s": 7.073739358485909,
+      "cells_per_sec": 579.9564971459113,
+      "effective_tflops_per_card": 189.4810780566883,
+      "whole_system_tflops": 189.4810780566883,
+      "micro_groups_per_rank": 2,
+      "micro_cells_per_rank": 256,
+      "global_groups_per_update": 32,
+      "global_cells_per_update": 4096,
+      "parameter_count": 123543040,
+      "timing_warmup": 4,
+      "total_steps": 10,
+      "final_loss": 3.916109800338745,
+      "validation_loss": null,
+      "active_profile": "round1_sigmoid",
+      "profile": {
+        "name": "round1_sigmoid",
+        "fused_transformer": true,
+        "attention": {
+          "L_fwd": "fa3",
+          "L_bwd": "fa3",
+          "N_fwd": "fa3",
+          "N_bwd": "fa3"
+        },
+        "fa3_provider": "vendor",
+        "swiglu": "sigmoid",
+        "rms_bwd_programs": 4096,
+        "rms_bwd_warps": 1,
+        "rope_warps": 4,
+        "dw_backend": "torch",
+        "dw_splits": {
+          "w12": 5,
+          "w3": 10,
+          "qkv": 10,
+          "proj": 1
+        },
+        "transpose_cache": true,
+        "row_bmm_groups": 65,
+        "row_bmm_ops": [
+          "w3.fwd",
+          "proj.fwd",
+          "proj.dx"
+        ],
+        "fused_dw_epilogue": false,
+        "gate_pipeline": null,
+        "noise_backend": "torch",
+        "patch_lookup": false,
+        "masked_ce": false,
+        "batched_ema": false,
+        "consolidated_clip": false,
+        "fused_adamw": true
+      },
+      "resident_batches": 16,
+      "deterministic": false,
+      "fused_adamw": true,
+      "hardware": {
+        "name": "ZW-M890L",
+        "device": "cuda:0",
+        "world_size": 1,
+        "capability": [
+          8,
+          9
+        ],
+        "multiprocessors": 36,
+        "memory_gib": 96.0
+      },
+      "library_versions": {
+        "python": "3.12.3",
+        "torch": "2.13.0",
+        "cuda": "13.0",
+        "numpy": "2.2.6",
+        "scipy": "1.17.1",
+        "triton": "3.7.0+v0.1.0.ppu2.2.0",
+        "transformer-engine": "2.18.0+v0.2.0.ppu2.2.0",
+        "flash-attn-3": "2.8.2+v0.2.0.ppu2.2.0",
+        "flash-attn": "2.7.4.post1+v0.2.0.ppu2.2.1",
+        "xformers": "0.0.30+v0.2.0.ppu2.2.0",
+        "attention": {
+          "fa3": "2.8.2+v0.2.0.ppu2.2.0"
+        }
+      },
+      "peak_allocated_gib": 54.96446418762207,
+      "peak_reserved_gib": 66.568359375,
+      "fallback_count": 0,
+      "telemetry": {
+        "active_samples": 282,
+        "power_w_mean": 795.7127659574468,
+        "power_w_max": 804.0,
+        "sm_clock_mhz_mean": 1300.0,
+        "sm_clock_mhz_min": 1300.0,
+        "temp_c_max": 49.0,
+        "window_source": "rank_zero_synchronized_window"
+      }
+    },
+    "round2": {
+      "steady_steps": 6,
+      "mean_step_s": 6.407658328166387,
+      "median_step_s": 6.408733915508492,
+      "p90_step_s": 6.409946715488331,
+      "cells_per_sec": 639.2350824941863,
+      "effective_tflops_per_card": 208.84834148548416,
+      "whole_system_tflops": 208.84834148548416,
+      "micro_groups_per_rank": 2,
+      "micro_cells_per_rank": 256,
+      "global_groups_per_update": 32,
+      "global_cells_per_update": 4096,
+      "parameter_count": 123543040,
+      "timing_warmup": 4,
+      "total_steps": 10,
+      "final_loss": 3.9161083698272705,
+      "validation_loss": null,
+      "active_profile": "round2",
+      "profile": {
+        "name": "round2",
+        "fused_transformer": true,
+        "attention": {
+          "L_fwd": "fa3",
+          "L_bwd": "fa2",
+          "N_fwd": "fa2",
+          "N_bwd": "fa2"
+        },
+        "fa3_provider": "vendor",
+        "swiglu": "native",
+        "rms_bwd_programs": 4096,
+        "rms_bwd_warps": 1,
+        "rope_warps": 4,
+        "dw_backend": "torch",
+        "dw_splits": {
+          "w12": 5,
+          "w3": 10,
+          "qkv": 10,
+          "proj": 1
+        },
+        "transpose_cache": true,
+        "row_bmm_groups": 65,
+        "row_bmm_ops": [
+          "w3.fwd",
+          "proj.fwd",
+          "proj.dx"
+        ],
+        "fused_dw_epilogue": true,
+        "gate_pipeline": {
+          "fwd_tile": 16384,
+          "fwd_threads": 64,
+          "bwd_tile": 49920,
+          "bwd_threads": 128
+        },
+        "noise_backend": "cuda",
+        "patch_lookup": true,
+        "masked_ce": true,
+        "batched_ema": false,
+        "consolidated_clip": false,
+        "fused_adamw": true
+      },
+      "resident_batches": 16,
+      "deterministic": false,
+      "fused_adamw": true,
+      "hardware": {
+        "name": "ZW-M890L",
+        "device": "cuda:0",
+        "world_size": 1,
+        "capability": [
+          8,
+          9
+        ],
+        "multiprocessors": 36,
+        "memory_gib": 96.0
+      },
+      "library_versions": {
+        "python": "3.12.3",
+        "torch": "2.13.0",
+        "cuda": "13.0",
+        "numpy": "2.2.6",
+        "scipy": "1.17.1",
+        "triton": "3.7.0+v0.1.0.ppu2.2.0",
+        "transformer-engine": "2.18.0+v0.2.0.ppu2.2.0",
+        "flash-attn-3": "3.0.0+v1.0.0.ppu2.2.1",
+        "flash-attn": "2.8.2+v1.0.0.ppu2.2.1",
+        "xformers": "0.0.30+v0.2.0.ppu2.2.0",
+        "attention": {
+          "fa2": "2.8.2+v1.0.0.ppu2.2.1",
+          "fa3": "3.0.0+v1.0.0.ppu2.2.1"
+        }
+      },
+      "peak_allocated_gib": 53.14287090301514,
+      "peak_reserved_gib": 54.427734375,
+      "fallback_count": 0,
+      "telemetry": {
+        "active_samples": 256,
+        "power_w_mean": 829.703125,
+        "power_w_max": 837.0,
+        "sm_clock_mhz_mean": 1300.0,
+        "sm_clock_mhz_min": 1300.0,
+        "temp_c_max": 50.0,
+        "window_source": "rank_zero_synchronized_window"
+      }
+    },
+    "round3": {
+      "steady_steps": 6,
+      "mean_step_s": 6.375315964833135,
+      "median_step_s": 6.373349857516587,
+      "p90_step_s": 6.378162105509546,
+      "cells_per_sec": 642.4779607150352,
+      "effective_tflops_per_card": 209.9078417485503,
+      "whole_system_tflops": 209.9078417485503,
+      "micro_groups_per_rank": 2,
+      "micro_cells_per_rank": 256,
+      "global_groups_per_update": 32,
+      "global_cells_per_update": 4096,
+      "parameter_count": 123543040,
+      "timing_warmup": 4,
+      "total_steps": 10,
+      "final_loss": 3.9161086082458496,
+      "validation_loss": null,
+      "active_profile": "round3",
+      "profile": {
+        "name": "round3",
+        "fused_transformer": true,
+        "attention": {
+          "L_fwd": "fa3",
+          "L_bwd": "fa2",
+          "N_fwd": "fa2",
+          "N_bwd": "fa2"
+        },
+        "fa3_provider": "vendor",
+        "swiglu": "native",
+        "rms_bwd_programs": 4096,
+        "rms_bwd_warps": 1,
+        "rope_warps": 1,
+        "dw_backend": "torch",
+        "dw_splits": {
+          "w12": 5,
+          "w3": 10,
+          "qkv": 10,
+          "proj": 16
+        },
+        "transpose_cache": true,
+        "row_bmm_groups": 65,
+        "row_bmm_ops": [
+          "w3.fwd",
+          "proj.fwd",
+          "proj.dx"
+        ],
+        "fused_dw_epilogue": true,
+        "gate_pipeline": {
+          "fwd_tile": 11520,
+          "fwd_threads": 64,
+          "bwd_tile": 37440,
+          "bwd_threads": 128
+        },
+        "noise_backend": "cuda",
+        "patch_lookup": true,
+        "masked_ce": true,
+        "batched_ema": true,
+        "consolidated_clip": true,
+        "fused_adamw": true
+      },
+      "resident_batches": 16,
+      "deterministic": false,
+      "fused_adamw": true,
+      "hardware": {
+        "name": "ZW-M890L",
+        "device": "cuda:0",
+        "world_size": 1,
+        "capability": [
+          8,
+          9
+        ],
+        "multiprocessors": 36,
+        "memory_gib": 96.0
+      },
+      "library_versions": {
+        "python": "3.12.3",
+        "torch": "2.13.0",
+        "cuda": "13.0",
+        "numpy": "2.2.6",
+        "scipy": "1.17.1",
+        "triton": "3.7.0+v0.1.0.ppu2.2.0",
+        "transformer-engine": "2.18.0+v0.2.0.ppu2.2.0",
+        "flash-attn-3": "3.0.0+v1.0.0.ppu2.2.1",
+        "flash-attn": "2.8.2+v1.0.0.ppu2.2.1",
+        "xformers": "0.0.30+v0.2.0.ppu2.2.0",
+        "attention": {
+          "fa2": "2.8.2+v1.0.0.ppu2.2.1",
+          "fa3": "3.0.0+v1.0.0.ppu2.2.1"
+        }
+      },
+      "peak_allocated_gib": 53.02336835861206,
+      "peak_reserved_gib": 54.853515625,
+      "fallback_count": 0,
+      "telemetry": {
+        "active_samples": 254,
+        "power_w_mean": 829.3503937007874,
+        "power_w_max": 837.0,
+        "sm_clock_mhz_mean": 1300.0,
+        "sm_clock_mhz_min": 1300.0,
+        "temp_c_max": 50.0,
+        "window_source": "rank_zero_synchronized_window"
+      }
+    }
+  },
+  "verification": {
+    "round0": {
+      "stage": "numeric_verification",
+      "pass": true,
+      "device": "cuda:0",
+      "precision": "bf16",
+      "checks": {
+        "transformer.h.0.attn.qkv.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03639612230821167,
+          "relative_norm_error": 0.0012350375720017182,
+          "limit": 0.1
+        },
+        "transformer.h.0.attn.proj.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03622507022769408,
+          "relative_norm_error": 0.0009559276553036122,
+          "limit": 0.1
+        },
+        "transformer.h.0.mlp.gate_proj.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.036038131905515955,
+          "relative_norm_error": 0.00020138908051958726,
+          "limit": 0.1
+        },
+        "transformer.h.0.mlp.up_proj.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03723569261905584,
+          "relative_norm_error": 9.211818562615548e-06,
+          "limit": 0.1
+        },
+        "transformer.h.0.mlp.down_proj.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03910743294113578,
+          "relative_norm_error": 0.0001622105691849729,
+          "limit": 0.1
+        },
+        "transformer.h.1.norm_1.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.0393114495314703,
+          "relative_norm_error": 0.00549067300560635,
+          "limit": 0.1
+        },
+        "logits": {
+          "pass": true,
+          "max_abs_error": 0.041015625,
+          "worst_error": 0.03759765625,
+          "allowed_at_worst": 0.0467333984375,
+          "max_error_to_limit": 0.804513634938878
+        },
+        "loss": {
+          "pass": true,
+          "max_abs_error": 0.0003292560577392578,
+          "worst_error": 0.0003292560577392578,
+          "allowed_at_worst": 0.017899206161499023,
+          "max_error_to_limit": 0.01839500896120654
+        },
+        "head_gradient": {
+          "pass": true,
+          "max_abs_error": 0.00018596649169921875,
+          "worst_error": 0.00018596649169921875,
+          "allowed_at_worst": 0.0007073766708374023,
+          "max_error_to_limit": 0.26289599214385884
+        },
+        "head_gradient_norm": {
+          "pass": true,
+          "max_abs_error": 4.303455352783203e-05,
+          "worst_error": 4.303455352783203e-05,
+          "allowed_at_worst": 0.008304111242294313,
+          "max_error_to_limit": 0.005182319007078014
+        },
+        "online_diffusion": {
+          "pass": true,
+          "backend": "torch",
+          "masks_equal": true,
+          "noisy_tokens_equal": true,
+          "max_probability_error": 0.0
+        },
+        "master_accumulation": {
+          "pass": true,
+          "exact_gradients_and_storage": {
+            "w12": true,
+            "w3": true,
+            "qkv": true,
+            "proj": true
+          },
+          "microbatches": 16
+        },
+        "count_sampling": {
+          "pass": true,
+          "expected": [
+            5,
+            52,
+            17,
+            36
+          ],
+          "observed": [
+            5,
+            52,
+            17,
+            36
+          ]
+        }
+      },
+      "active_profile": "round0",
+      "reference": "portable"
+    },
+    "round1": {
+      "stage": "numeric_verification",
+      "pass": true,
+      "device": "cuda:0",
+      "precision": "bf16",
+      "checks": {
+        "transformer.h.0.attn.qkv.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03641437100223041,
+          "relative_norm_error": 0.0014268066173334093,
+          "limit": 0.1
+        },
+        "transformer.h.0.attn.proj.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03636122885744836,
+          "relative_norm_error": 0.0015272407229325324,
+          "limit": 0.1
+        },
+        "transformer.h.0.mlp.gate_proj.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03611332191386311,
+          "relative_norm_error": 0.00013063314533479087,
+          "limit": 0.1
+        },
+        "transformer.h.0.mlp.up_proj.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03756304853956782,
+          "relative_norm_error": 0.00011391644935287992,
+          "limit": 0.1
+        },
+        "transformer.h.0.mlp.down_proj.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03911608573929299,
+          "relative_norm_error": 0.00024705216464071533,
+          "limit": 0.1
+        },
+        "transformer.h.1.norm_1.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03909762329035123,
+          "relative_norm_error": 0.005348747582368807,
+          "limit": 0.1
+        },
+        "logits": {
+          "pass": true,
+          "max_abs_error": 0.041015625,
+          "worst_error": 0.03759765625,
+          "allowed_at_worst": 0.0467333984375,
+          "max_error_to_limit": 0.804513634938878
+        },
+        "loss": {
+          "pass": true,
+          "max_abs_error": 0.0003292560577392578,
+          "worst_error": 0.0003292560577392578,
+          "allowed_at_worst": 0.017899206161499023,
+          "max_error_to_limit": 0.01839500896120654
+        },
+        "head_gradient": {
+          "pass": true,
+          "max_abs_error": 0.00018596649169921875,
+          "worst_error": 0.00018596649169921875,
+          "allowed_at_worst": 0.0007073766708374023,
+          "max_error_to_limit": 0.26289599214385884
+        },
+        "head_gradient_norm": {
+          "pass": true,
+          "max_abs_error": 4.303455352783203e-05,
+          "worst_error": 4.303455352783203e-05,
+          "allowed_at_worst": 0.008304111242294313,
+          "max_error_to_limit": 0.005182319007078014
+        },
+        "online_diffusion": {
+          "pass": true,
+          "backend": "torch",
+          "masks_equal": true,
+          "noisy_tokens_equal": true,
+          "max_probability_error": 0.0
+        },
+        "master_accumulation": {
+          "pass": true,
+          "exact_gradients_and_storage": {
+            "w12": true,
+            "w3": true,
+            "qkv": true,
+            "proj": true
+          },
+          "microbatches": 16
+        },
+        "swiglu_table": {
+          "pass": true,
+          "forward_bits_equal": true,
+          "backward_bits_equal": true
+        },
+        "count_sampling": {
+          "pass": true,
+          "expected": [
+            5,
+            52,
+            17,
+            36
+          ],
+          "observed": [
+            5,
+            52,
+            17,
+            36
+          ]
+        }
+      },
+      "active_profile": "round1",
+      "reference": "portable"
+    },
+    "round1_sigmoid": {
+      "stage": "numeric_verification",
+      "pass": true,
+      "device": "cuda:0",
+      "precision": "bf16",
+      "checks": {
+        "transformer.h.0.attn.qkv.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03865992155654943,
+          "relative_norm_error": 0.0014126700084113875,
+          "limit": 0.1
+        },
+        "transformer.h.0.attn.proj.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03658038746637471,
+          "relative_norm_error": 1.1932126349978311e-05,
+          "limit": 0.1
+        },
+        "transformer.h.0.mlp.gate_proj.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03614352927130021,
+          "relative_norm_error": 6.872170204819117e-05,
+          "limit": 0.1
+        },
+        "transformer.h.0.mlp.up_proj.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.038280452480060956,
+          "relative_norm_error": 5.609176649490344e-05,
+          "limit": 0.1
+        },
+        "transformer.h.0.mlp.down_proj.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03951630811311584,
+          "relative_norm_error": 0.0002594457811628814,
+          "limit": 0.1
+        },
+        "transformer.h.1.norm_1.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03702131025867477,
+          "relative_norm_error": 0.004139471716757326,
+          "limit": 0.1
+        },
+        "logits": {
+          "pass": true,
+          "max_abs_error": 0.03662109375,
+          "worst_error": 0.03662109375,
+          "allowed_at_worst": 0.0467333984375,
+          "max_error_to_limit": 0.7836171768885174
+        },
+        "loss": {
+          "pass": true,
+          "max_abs_error": 0.0002810955047607422,
+          "worst_error": 0.0002810955047607422,
+          "allowed_at_worst": 0.017899206161499023,
+          "max_error_to_limit": 0.015704355948778066
+        },
+        "head_gradient": {
+          "pass": true,
+          "max_abs_error": 0.0001373291015625,
+          "worst_error": 0.00012874603271484375,
+          "allowed_at_worst": 0.0007073766708374023,
+          "max_error_to_limit": 0.18200491763805612
+        },
+        "head_gradient_norm": {
+          "pass": true,
+          "max_abs_error": 9.775161743164062e-06,
+          "worst_error": 9.775161743164062e-06,
+          "allowed_at_worst": 0.008304111242294313,
+          "max_error_to_limit": 0.0011771472536853105
+        },
+        "online_diffusion": {
+          "pass": true,
+          "backend": "torch",
+          "masks_equal": true,
+          "noisy_tokens_equal": true,
+          "max_probability_error": 0.0
+        },
+        "master_accumulation": {
+          "pass": true,
+          "exact_gradients_and_storage": {
+            "w12": true,
+            "w3": true,
+            "qkv": true,
+            "proj": true
+          },
+          "microbatches": 16
+        },
+        "count_sampling": {
+          "pass": true,
+          "expected": [
+            5,
+            52,
+            17,
+            36
+          ],
+          "observed": [
+            5,
+            52,
+            17,
+            36
+          ]
+        }
+      },
+      "active_profile": "round1_sigmoid",
+      "reference": "portable"
+    },
+    "round2": {
+      "stage": "numeric_verification",
+      "pass": true,
+      "device": "cuda:0",
+      "precision": "bf16",
+      "checks": {
+        "transformer.h.0.attn.qkv.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.037914435572571556,
+          "relative_norm_error": 0.00022228826646264466,
+          "limit": 0.1
+        },
+        "transformer.h.0.attn.proj.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03718890535324692,
+          "relative_norm_error": 0.0008843348972039644,
+          "limit": 0.1
+        },
+        "transformer.h.0.mlp.gate_proj.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.037554733761210934,
+          "relative_norm_error": 4.1569111921102575e-05,
+          "limit": 0.1
+        },
+        "transformer.h.0.mlp.up_proj.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.038154681535894,
+          "relative_norm_error": 2.9459578175350387e-05,
+          "limit": 0.1
+        },
+        "transformer.h.0.mlp.down_proj.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.039273752441214824,
+          "relative_norm_error": 0.0003016387550576205,
+          "limit": 0.1
+        },
+        "transformer.h.1.norm_1.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03739512482863037,
+          "relative_norm_error": 0.004549808400678534,
+          "limit": 0.1
+        },
+        "logits": {
+          "pass": true,
+          "max_abs_error": 0.046875,
+          "worst_error": 0.0390625,
+          "allowed_at_worst": 0.050419921874999996,
+          "max_error_to_limit": 0.7747433662599265
+        },
+        "loss": {
+          "pass": true,
+          "max_abs_error": 0.00022292137145996094,
+          "worst_error": 0.00022292137145996094,
+          "allowed_at_worst": 0.017899206161499023,
+          "max_error_to_limit": 0.012454260230795157
+        },
+        "head_gradient": {
+          "pass": true,
+          "max_abs_error": 0.00018310546875,
+          "worst_error": 0.00018310546875,
+          "allowed_at_worst": 0.000760882568359375,
+          "max_error_to_limit": 0.24064878913550933
+        },
+        "head_gradient_norm": {
+          "pass": true,
+          "max_abs_error": 3.001093864440918e-05,
+          "worst_error": 3.001093864440918e-05,
+          "allowed_at_worst": 0.008304111242294313,
+          "max_error_to_limit": 0.003613985623357036
+        },
+        "online_diffusion": {
+          "pass": true,
+          "backend": "cuda",
+          "masks_equal": true,
+          "noisy_tokens_equal": true,
+          "max_probability_error": 0.0
+        },
+        "master_accumulation": {
+          "pass": true,
+          "exact_gradients_and_storage": {
+            "w12": true,
+            "w3": true,
+            "qkv": true,
+            "proj": true
+          },
+          "microbatches": 16
+        },
+        "count_sampling": {
+          "pass": true,
+          "expected": [
+            5,
+            52,
+            17,
+            36
+          ],
+          "observed": [
+            5,
+            52,
+            17,
+            36
+          ]
+        }
+      },
+      "active_profile": "round2",
+      "reference": "portable"
+    },
+    "round3": {
+      "stage": "numeric_verification",
+      "pass": true,
+      "device": "cuda:0",
+      "precision": "bf16",
+      "checks": {
+        "transformer.h.0.attn.qkv.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03802983569704361,
+          "relative_norm_error": 0.00027995770379463103,
+          "limit": 0.1
+        },
+        "transformer.h.0.attn.proj.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03649715652542747,
+          "relative_norm_error": 0.0007041383543625601,
+          "limit": 0.1
+        },
+        "transformer.h.0.mlp.gate_proj.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03814867736082631,
+          "relative_norm_error": 4.3338010300653096e-05,
+          "limit": 0.1
+        },
+        "transformer.h.0.mlp.up_proj.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03803841231671697,
+          "relative_norm_error": 2.2892737219892823e-05,
+          "limit": 0.1
+        },
+        "transformer.h.0.mlp.down_proj.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.039938323533004874,
+          "relative_norm_error": 0.00027302408161711256,
+          "limit": 0.1
+        },
+        "transformer.h.1.norm_1.weight": {
+          "pass": true,
+          "sample_relative_l2": 0.03720270852519867,
+          "relative_norm_error": 0.004290067061247127,
+          "limit": 0.1
+        },
+        "logits": {
+          "pass": true,
+          "max_abs_error": 0.046875,
+          "worst_error": 0.0390625,
+          "allowed_at_worst": 0.050419921874999996,
+          "max_error_to_limit": 0.7747433662599265
+        },
+        "loss": {
+          "pass": true,
+          "max_abs_error": 0.00022292137145996094,
+          "worst_error": 0.00022292137145996094,
+          "allowed_at_worst": 0.017899206161499023,
+          "max_error_to_limit": 0.012454260230795157
+        },
+        "head_gradient": {
+          "pass": true,
+          "max_abs_error": 0.00018310546875,
+          "worst_error": 0.00018310546875,
+          "allowed_at_worst": 0.000760882568359375,
+          "max_error_to_limit": 0.24064878913550933
+        },
+        "head_gradient_norm": {
+          "pass": true,
+          "max_abs_error": 3.001093864440918e-05,
+          "worst_error": 3.001093864440918e-05,
+          "allowed_at_worst": 0.008304111242294313,
+          "max_error_to_limit": 0.003613985623357036
+        },
+        "online_diffusion": {
+          "pass": true,
+          "backend": "cuda",
+          "masks_equal": true,
+          "noisy_tokens_equal": true,
+          "max_probability_error": 0.0
+        },
+        "master_accumulation": {
+          "pass": true,
+          "exact_gradients_and_storage": {
+            "w12": true,
+            "w3": true,
+            "qkv": true,
+            "proj": true
+          },
+          "microbatches": 16
+        },
+        "count_sampling": {
+          "pass": true,
+          "expected": [
+            5,
+            52,
+            17,
+            36
+          ],
+          "observed": [
+            5,
+            52,
+            17,
+            36
+          ]
+        }
+      },
+      "active_profile": "round3",
+      "reference": "portable"
+    }
+  }
+}

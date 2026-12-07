@@ -18,6 +18,8 @@ fi
 echo "Run directory: $out"
 common=(--data "$data" --device "$device" --precision "${PRECISION:-bf16}")
 if [[ -n "${PLUGIN:-}" ]]; then common+=(--plugin "$PLUGIN"); fi
+profile_args=()
+if [[ -n "${OPT_PROFILE:-}" ]]; then profile_args+=(--opt-profile "$OPT_PROFILE"); fi
 launcher=("$python")
 dist_args=()
 if [[ "$ranks" != 1 ]]; then
@@ -29,7 +31,7 @@ batch_args=()
 if [[ -n "${MICRO_GROUPS:-}" ]]; then batch_args+=(--micro-groups "$MICRO_GROUPS"); fi
 if [[ -n "${ACCUM:-}" ]]; then batch_args+=(--accum "$ACCUM"); fi
 # The conditional expansions also work under macOS Bash 3.2 with nounset.
-"${launcher[@]}" train.py "${common[@]}" ${dist_args[@]+"${dist_args[@]}"} \
+"${launcher[@]}" train.py "${common[@]}" ${profile_args[@]+"${profile_args[@]}"} ${dist_args[@]+"${dist_args[@]}"} \
     --output "$out/checkpoint.pt" --steps "${TRAIN_STEPS:-3}" ${batch_args[@]+"${batch_args[@]}"} \
     --warmup "${WARMUP:-1000}" 2>&1 | tee "$out/train.log"
 "$python" infer.py "${common[@]}" --checkpoint "$out/checkpoint.pt" --steps "${INFER_STEPS:-4}" \
@@ -37,4 +39,4 @@ if [[ -n "${ACCUM:-}" ]]; then batch_args+=(--accum "$ACCUM"); fi
 "$python" evaluate.py --data "$data" --predictions "$out/predictions.npz" \
     --output "$out/metrics.json" 2>&1 | tee "$out/eval.log"
 "$python" check_run.py "$out" --data "$data" 2>&1 | tee "$out/check_run.log"
-"$python" verify.py "${common[@]}" 2>&1 | tee "$out/numeric.log"
+"$python" verify.py "${common[@]}" ${profile_args[@]+"${profile_args[@]}"} 2>&1 | tee "$out/numeric.log"
